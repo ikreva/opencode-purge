@@ -48,9 +48,9 @@
         `src/index.js` / `src/rpc.js` / `runtime/default-prompt.js`（`promptVersion=1.8.22`、`promptChars=35631`）
   - [x] 确认包中无 `docs/PLAN.md`、`docs/PROMPT-MAP.md`、`todo.md`、`test/`、`scripts/`
   - [x] 确认包含 `LICENSE`、`NOTICE.md`、`docs/upstream/*`、新增用户文档与 runtime
-- [ ] **Step 5｜提交并确认 CI**
-  - [ ] 所有改动 commit + push，`git status` 干净
-  - [ ] CI（Tests + Verify package）绿色
+- [x] **Step 5｜提交并确认 CI**
+  - [x] 所有改动 commit + push，`git status` 干净
+  - [x] CI（Tests + Verify package）绿色：run `51322060233` 成功（43 tests / verify-package OK）
 - [ ] **Step 6｜Tag 与 GitHub Release**
   - [ ] 创建并推送 `v0.8.0` tag（与 `main` 同一提交）
   - [ ] `gh release create v0.8.0 --notes-file docs/CHANGELOG.md`（标题 `opencode-purge v0.8.0`）
