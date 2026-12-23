@@ -60,7 +60,7 @@ OpenCode 会话内可直接输入 `/purge` 命令。命令优先注册为 `purge
 - Desktop 根据事件里的语义字段本地化 Toast，不依赖服务端文案
 - CLI/TUI 由 `./tui` 插件部分订阅同一 RPC 事件并用 `context.ui.toast.show` 显示原生 Toast；
   右侧栏底部显示 `⚙` 状态入口，**点击打开 Purge 设置面板**；`/purge-settings`（或命令面板
-  `Purge 设置`）是键盘入口。Desktop 主左侧栏提供左对齐的滑杆图标入口 `Purge 设置`（`sidebar.section`），
+  `Purge 设置`）是键盘入口。Desktop 主左侧栏提供左对齐的盾牌图标入口 `Purge 设置`（`sidebar.section`），
   footer 保留 `切换` 快速按钮；点击左侧入口或设置侧栏 Purge 页打开设置
 - TUI/Desktop 设置页里可操作：开/关项目、排除/恢复会话、模型策略预设（全部/不命中/恢复默认）、
   `main`/`boost`/`capability` 提示词层开关与恢复默认；底层调用 Server RPC

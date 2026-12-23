@@ -2,6 +2,16 @@
 
 本项目的版本号独立于上游提示词版本；上游快照记录在 `upstream-manifest.json`。
 
+## [0.11.2] - 2026-12-23
+
+### Changed
+
+- Desktop 左侧栏 `Purge 设置` 入口图标由 `sliders` 改为内置 `shield`（盾牌轮廓带勾，视觉上贴近 dsh-purge），
+  仍保持 `ghost`、`w:"full"`、`justify:"start"`、`px:12` 左对齐并与内置导航图标列一致。
+- `ctx.AddSettingsPage` 注册的 `Settings > Purge 设置` 页面图标同步改为 `shield`。
+- 真实 Desktop 回归：左侧栏顶部显示盾牌图标 `Purge 设置`，点击打开设置页；设置侧栏 `Purge 设置` 同样为盾牌图标；
+  footer 保持 `Purge ON · 本项目` + `切换`；`npm test` 59 项通过。
+
 ## [0.11.1] - 2026-12-23
 
 ### Changed
@@ -123,3 +133,4 @@
 [0.10.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.10.0
 [0.11.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.11.0
 [0.11.1]: https://github.com/ikreva/opencode-purge/releases/tag/v0.11.1
+[0.11.2]: https://github.com/ikreva/opencode-purge/releases/tag/v0.11.2

@@ -392,7 +392,7 @@ test("gui: left navigation entry below automations opens the Purge settings page
   assert.equal(entry.type, "button")
   assert.equal(entry.props.key, "opencode-purge-sidebar-entry")
   assert.equal(entry.props.text, "Purge 设置")
-  assert.equal(entry.props.icon, "sliders")
+  assert.equal(entry.props.icon, "shield")
   assert.equal(entry.props.variant, "ghost")
   assert.equal(entry.props.w, "full")
   assert.equal(entry.props.justify, "start")
@@ -413,6 +413,7 @@ test("gui: settings page renders the shared view model and actions call server R
   slot.render(view, props)
   await tick()
   const page = gui.pages[0]
+  assert.equal(page.icon, "shield")
   let tree = page.render(view, {})
   assert.equal(tree.type, "col")
   assert.equal(findSettingRow(tree, "opencode-purge-overview-state").control.props.value, "Purge OFF")

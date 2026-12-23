@@ -75,8 +75,8 @@ OpenCode Desktop 首次加载或更新 GUI 文件后会弹出：
 
 点击「启用」后：
 
-1. `Settings > Extensions > Plugins` 中应出现 `OpenCode Purge 0.11.1`（状态 On）。
-2. 主左侧栏顶部应出现左对齐的滑杆图标入口 `Purge 设置`（0.11.1 起由 footer 移入 `sidebar.section`；
+1. `Settings > Extensions > Plugins` 中应出现 `OpenCode Purge 0.11.2`（状态 On）。
+2. 主左侧栏顶部应出现左对齐的盾牌图标入口 `Purge 设置`（0.11.1 起由 footer 移入 `sidebar.section`；
    当前 Desktop 2.6.7 排在「新建会话」上方，上游新布局会排在「自动化」之后）；侧边栏底部保留
    `Purge OFF` 徽标与 `切换` 快速按钮（默认关闭）。
 3. 点击 `切换` 或执行 `/purge on` 后，徽标应变为蓝色的 `Purge ON · 本项目`。

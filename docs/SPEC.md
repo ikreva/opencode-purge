@@ -157,7 +157,7 @@ effective(project) =
 - 挂载 `ctx.AddSlot({ id: "status", at: "sidebar.footer" })`，`view.Memo` 的版本键包含全部被读状态与
   `props.directory` 等；`render` 保持同步。footer 包含徽标与 `切换` 按钮；另注册
   `ctx.AddSlot({ id:"navigation", at:"sidebar.section", order:100, ... })`，渲染
-  `ui.button({ key:"opencode-purge-sidebar-entry", text:"Purge 设置", icon:"sliders", variant:"ghost",
+  `ui.button({ key:"opencode-purge-sidebar-entry", text:"Purge 设置", icon:"shield", variant:"ghost",
   w:"full", px:12, justify:"start" })`，图标与内置导航图标列左对齐、整行可点击。
 - 徽标状态：`badge.on`（项目）/ `badge.onGlobal`（全局默认）/ `badge.off` / `badge.excluded` /
   `badge.unmatched`（仅当已知模型且未命中）/ `badge.unready`（提示词未构建）/ `badge.error`（离线）。
@@ -170,7 +170,7 @@ effective(project) =
 - 点击切换时在 `SUPPRESS_MS` 内抑制事件 Toast，避免与按钮自身 Toast 重复。
 - Toast 映射：成功 `Toast.Success`；中性 `Toast.Show({ variant: "default", duration: 5 })`；
   错误 `Toast.Error`（`ERROR_KEYS` 将错误码映射到本地化文案）。
-- 设置页：`ctx.AddSettingsPage({ id:"opencode-purge", icon:"sliders", title, description, entries, render })`；
+- 设置页：`ctx.AddSettingsPage({ id:"opencode-purge", icon:"shield", title, description, entries, render })`；
   `render(view)` 使用 `view.Memo("opencode-purge-settings-page", key, ...)` 并在 `ui.col` 中渲染 6 个
   `ui.settingsList`。内容来自共享 `buildSettingsView(state,{t:T,sessionID:lastSessionID})`；
   动作按钮 `onPress` 经共享 `actionRequest` 调 RPC，成功后 `apply` 并 `toastFor({action: settingsToastAction(...)})`。

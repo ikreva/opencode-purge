@@ -77,7 +77,7 @@ CLI/TUI 中，`./tui` 部分在右侧栏底部（`sidebar.footer`）显示 `⚙ 
 右侧栏默认隐藏，可在会话中按 `ctrl+x b` 或从命令面板运行 `Show sidebar` 显示。`/purge` 命令与状态变更
 同时显示右上角原生 Toast（自动中/英文）。
 
-Desktop 主左侧栏新增左对齐的滑杆图标入口 `Purge 设置`（`sidebar.section` slot，整行可点击，打开
+Desktop 主左侧栏新增左对齐的盾牌图标入口 `Purge 设置`（`sidebar.section` slot，整行可点击，打开
 `Settings > Purge 设置` 页面）；侧栏底部保留 `Purge OFF` 徽标与 `切换` 快速按钮，设置侧栏也有 Purge 页面。
 当前 Desktop `2.6.7` 将插件 section 排在新建会话上方；上游新布局已将其排在自动化之后，升级后自动落到
 自动化下方。TUI 与 Desktop 共用 `src/settings-core.js` 的设置模型、动作协议、状态 RPC

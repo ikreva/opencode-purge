@@ -172,7 +172,7 @@ Desktop 的插件沙箱只允许 `require` `gui/` 目录内且被识别的 Commo
 
 - Desktop 设置入口从 `sidebar.footer` 移到主左侧栏 `sidebar.section`：
   `ctx.AddSlot({ id:"navigation", at:"sidebar.section", order:100, render })`，按钮为
-  `text:"Purge 设置", icon:"sliders", variant:"ghost", w:"full", justify:"start", px:12`，整行可点击调用
+  `text:"Purge 设置", icon:"shield", variant:"ghost", w:"full", justify:"start", px:12`，整行可点击调用
   `Layout.OpenSettings("opencode-purge")`；footer 只保留徽标 + `切换`。
 - 真实 Desktop 2.6.7 截图验证：入口与内置导航图标列左对齐；点击可打开统一设置页。
 - 位置限制：2.6.7 把 `plugin-sidebar-sections` 渲染在内置导航 actions 之前（当前显示在 `新建会话` 上方）；
@@ -182,3 +182,6 @@ Desktop 的插件沙箱只允许 `require` `gui/` 目录内且被识别的 Commo
   footer 不再有重复设置按钮；`npm test` 59 项通过，版本 0.11.1。
 - 发布：commit `1207443` → push main；CI run `51331409338` 绿色；tag `v0.11.1` 与 GitHub Release
   <https://github.com/ikreva/opencode-purge/releases/tag/v0.11.1> 已发布；npm 发布仍等待凭据。
+- v0.11.2：按用户反馈将左侧入口与 `AddSettingsPage` 设置页图标由 `sliders` 改为内置 `shield`（盾牌轮廓带勾，
+  类似 dsh-purge），左对齐/整行点击/设置页行为不变；真实 Desktop 验证两处盾牌图标正常显示并可从入口打开设置页；
+  GUI 测试断言 `icon:"shield"`（入口与页面），59 项通过。

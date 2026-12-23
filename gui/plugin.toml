@@ -1,7 +1,7 @@
 #:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
 id = "opencode-purge"
 name = "OpenCode Purge"
-version = "0.11.1"
+version = "0.11.2"
 contract = "1.22"
 entry = "init.js"
 description = "Purge settings in the sidebar: live status, model policy, prompt layers and session controls."

@@ -24,8 +24,8 @@ gui/locales/{zh,en}.json ◄── Desktop I18n 与 TUI translate 共用唯一�
 
 gui/init.js ──► Desktop Window 插件（server-rpc）
    ├─ sidebar.footer：实时 badge + toggle 快速按钮
-   ├─ sidebar.section：左对齐滑杆图标入口「Purge 设置」→ Layout.OpenSettings("opencode-purge")
-   ├─ ctx.AddSettingsPage({id:"opencode-purge",icon:"sliders"}) → 共享 buildSettingsView → ui.settingsList/Row
+   ├─ sidebar.section：左对齐盾牌图标入口「Purge 设置」→ Layout.OpenSettings("opencode-purge")
+   ├─ ctx.AddSettingsPage({id:"opencode-purge",icon:"shield"}) → 共享 buildSettingsView → ui.settingsList/Row
    ├─ Layout.OpenSettings("opencode-purge")；动作经 actionRequest → Server.RpcAsync
    ├─ Server.RpcAsync("opencode-purge", ...) ──► 对应 location 的 server 实例
    └─ Server.OnEvent("rpc.opencode-purge.") + Server.Connected 刷新/Toast

@@ -309,7 +309,7 @@ module.exports = plugin.defineWindow((ctx) => {
   if (typeof ctx.AddSettingsPage === "function") {
     ctx.AddSettingsPage({
       id: core.SETTINGS_PAGE_ID,
-      icon: "sliders",
+      icon: "shield",
       title: T("settings.title"),
       description: T("settings.description"),
       entries: [
@@ -327,7 +327,8 @@ module.exports = plugin.defineWindow((ctx) => {
 
   // Main left sidebar, directly below the built-in 搜索会话 / 自动化 nav items.
   // `sidebar.section` is a documented Desktop window slot; rendering a full-width
-  // ghost button with the sliders glyph makes it read as another navigation row.
+  // ghost button with the shield glyph (like dsh-purge) makes it read as another
+  // navigation row.
   ctx.AddSlot({
     id: "navigation",
     at: "sidebar.section",
@@ -336,7 +337,7 @@ module.exports = plugin.defineWindow((ctx) => {
       ui.button({
         key: "opencode-purge-sidebar-entry",
         text: T("settings.entry"),
-        icon: "sliders",
+        icon: "shield",
         variant: "ghost",
         w: "full",
         justify: "start",

@@ -33,10 +33,10 @@ capabilities = ["server-rpc"]
 
 - 「切换」调用 RPC `toggle`（快速开关）
 - 主左侧栏（`ctx.AddSlot({ id:"navigation", at:"sidebar.section", order:100 })`）显示左对齐的
-  滑杆图标入口 `Purge 设置`：`ui.button({ text:"Purge 设置", icon:"sliders", variant:"ghost", w:"full",
+  盾牌图标入口 `Purge 设置`：`ui.button({ text:"Purge 设置", icon:"shield", variant:"ghost", w:"full",
   px:12, justify:"start" })`，整行点击调用 `Layout.OpenSettings("opencode-purge")`
 - 设置入口不再放在 footer；`Settings` 侧栏仍通过
-  `ctx.AddSettingsPage({ id:"opencode-purge", icon:"sliders", ... })` 显示 `Purge 设置` 页面
+  `ctx.AddSettingsPage({ id:"opencode-purge", icon:"shield", ... })` 显示 `Purge 设置` 页面
 
 位置说明：当前 Desktop `2.6.7` 的 `sidebar.section` 容器渲染在内置主导航之前（视觉上在 `新建会话` 上方），
 官方插件 API 没有插入内置导航内部的 slot，因此当前版本无法放到 `自动化` 正下方；上游最新布局已将

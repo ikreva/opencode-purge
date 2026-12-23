@@ -1,6 +1,6 @@
 # opencode-purge TODO
 
-> 状态：2026-12-23 · v0.11.1（统一设置中心 + Desktop 左侧栏入口）· 步骤 1–3 已完成 · 59 项测试通过 · `verify-package` OK
+> 状态：2026-12-23 · v0.11.2（统一设置中心 + Desktop 左侧盾牌入口）· 步骤 1–3 已完成 · 59 项测试通过 · `verify-package` OK
 > 提示词：`ready=true` · `UPSTREAM_VERSION=1.8.22` · 全量 35,631 / 35,631 字符
 
 ## 约束（已定）
@@ -210,6 +210,9 @@
         升级后同一代码会自动落到自动化下方（官方 API 无插入内置导航内部的 slot）。测试断言更新、仍 59 通过
   - [x] v0.11.1 发布：commit `1207443` → push main；CI run `51331409338` Tests + Verify package 绿色；
         tag `v0.11.1` → GitHub Release <https://github.com/ikreva/opencode-purge/releases/tag/v0.11.1>；npm 仍最后等待凭据
+  - [x] v0.11.2：Desktop 左侧栏入口与设置页图标由 `sliders` 改为内置 `shield`（盾牌轮廓带勾，贴近 dsh-purge），
+        保持 ghost/full/justify:"start"/px:12 左对齐；真实 Desktop 截图确认左侧入口与 Settings 侧栏均为盾牌图标，
+        点击入口可打开设置页；测试断言更新、59 通过
 - [ ] `/purge on --global` 命令（设置页已可切换项目/模型预设/提示词层）
 - [ ] 子会话继承排除
 - [ ] GUI 命令 + `Dialog` 确认
