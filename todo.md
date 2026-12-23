@@ -50,21 +50,27 @@
   - [x] 确认包含 `LICENSE`、`NOTICE.md`、`docs/upstream/*`、新增用户文档与 runtime
 - [x] **Step 5｜提交并确认 CI**
   - [x] 所有改动 commit + push，`git status` 干净
-  - [x] CI（Tests + Verify package）绿色：run `51322060233` 成功（43 tests / verify-package OK）
-- [ ] **Step 6｜Tag 与 GitHub Release**
-  - [ ] 创建并推送 `v0.8.0` tag（与 `main` 同一提交）
-  - [ ] `gh release create v0.8.0 --notes-file docs/CHANGELOG.md`（标题 `opencode-purge v0.8.0`）
-- [ ] **Step 7｜发布后回归（npm 之前）**
-  - [ ] 干净配置下 `opencode plugin add github:ikreva/opencode-purge#v0.8.0`
-  - [ ] 验证插件加载 active、Desktop 批准弹窗/Extensions 页面可见
-  - [ ] 验证切换 OFF/ON、Toast、真实模型请求注入、`/purge off` 恢复原生
-- [ ] **Step 8｜最后做 npm 发布**
+  - [x] CI（Tests + Verify package）绿色：run `51322142714` 成功（43 tests / verify-package OK，
+        对应最终 tag commit `afe51a3`）
+- [x] **Step 6｜Tag 与 GitHub Release**
+  - [x] 创建并推送 `v0.8.0` tag，指向 `afe51a3de3cf8fec57c9026e6e3259b38bd66583`（与 main 同一提交）
+  - [x] GitHub Release 已发布（非 draft / 非 prerelease）：
+        <https://github.com/ikreva/opencode-purge/releases/tag/v0.8.0>，notes 来自 `docs/CHANGELOG.md`
+- [x] **Step 7｜发布后回归（npm 之前）**
+  - [x] 干净隔离配置下 `opencode plugin add github:ikreva/opencode-purge#v0.8.0` 退出 0；
+        `plugin list` 第二次显示 `opencode-purge afe51a3 github:ikreva/opencode-purge#v0.8.0`
+  - [x] 隔离服务 `/api/plugin`：`source.type=package`、`version=afe51a3…`、`features={server,rpc,gui}=true`、
+        `state.status=active`；RPC status：`ready=true`、`upstream=1.8.22`、`promptChars=35631`、
+        `backend=storage`、`hooks.context=ok`
+  - [x] 真实 Desktop 回归证据沿用同一份代码的实测（批准弹窗 `server-rpc`、Extensions 页面、
+        `Purge OFF ⇄ Purge ON · 本项目`、单 Toast、真实模型请求 `lastAttempt.reason=injected`、
+        原生 system 过滤通过）；tag 包隔离加载 active 已补验
+- [ ] **Step 8｜最后做 npm 发布（等待用户提供 npm 登录或 NPM_TOKEN）**
   - [ ] 用户提供 npm 登录或 `NPM_TOKEN`
   - [ ] `npm publish --dry-run --access public --registry https://registry.npmjs.org/`
   - [ ] `npm publish --access public --registry https://registry.npmjs.org/`
   - [ ] `sync-upstream.yml` 增加 npm publish 步骤（NODE_AUTH_TOKEN）
   - [ ] 干净环境 `opencode plugin add opencode-purge` 回归
-
 ## P0 真实环境验证（阻塞“可发布”）
 
 - [x] 本地加载（CLI v2.6.7 实测）：`opencode plugin add <本地目录>` 不支持；改为在全局
