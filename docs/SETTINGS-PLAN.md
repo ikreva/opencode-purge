@@ -185,3 +185,5 @@ Desktop 的插件沙箱只允许 `require` `gui/` 目录内且被识别的 Commo
 - v0.11.2：按用户反馈将左侧入口与 `AddSettingsPage` 设置页图标由 `sliders` 改为内置 `shield`（盾牌轮廓带勾，
   类似 dsh-purge），左对齐/整行点击/设置页行为不变；真实 Desktop 验证两处盾牌图标正常显示并可从入口打开设置页；
   GUI 测试断言 `icon:"shield"`（入口与页面），59 项通过。
+- v0.11.2 发布：commit `0ce5364` → push main；CI run `51331813309` 绿色；tag `v0.11.2` 与 GitHub Release
+  <https://github.com/ikreva/opencode-purge/releases/tag/v0.11.2> 已发布；npm 发布仍等待凭据。

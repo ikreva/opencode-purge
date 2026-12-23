@@ -213,6 +213,8 @@
   - [x] v0.11.2：Desktop 左侧栏入口与设置页图标由 `sliders` 改为内置 `shield`（盾牌轮廓带勾，贴近 dsh-purge），
         保持 ghost/full/justify:"start"/px:12 左对齐；真实 Desktop 截图确认左侧入口与 Settings 侧栏均为盾牌图标，
         点击入口可打开设置页；测试断言更新、59 通过
+  - [x] v0.11.2 发布：commit `0ce5364` → push main；CI run `51331813309` Tests + Verify package 绿色；
+        tag `v0.11.2` → GitHub Release <https://github.com/ikreva/opencode-purge/releases/tag/v0.11.2>；npm 仍等待凭据
 - [ ] `/purge on --global` 命令（设置页已可切换项目/模型预设/提示词层）
 - [ ] 子会话继承排除
 - [ ] GUI 命令 + `Dialog` 确认
