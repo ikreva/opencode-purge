@@ -81,6 +81,21 @@ OpenCode Desktop 首次加载或更新 GUI 文件后会弹出：
 
 首次批准按文件 SHA-256 记账；每次修改 `gui/` 下文件后 Desktop 会重新要求批准，点击「启用」即加载新 GUI。
 
+## CLI / TUI 加载
+
+包同时导出 `./tui`（`src/tui.js`）。OpenCode CLI 的交互式 TUI 会与 Server 插件一起加载它，无需额外批准：
+
+```text
+opencode
+```
+
+在 TUI 中输入 `/purge status`、`/purge on`、`/purge off`、`/purge models ...` 等命令，Server 插件发布
+RPC 状态事件，TUI 部分用 `context.ui.toast.show` 在右上角显示原生 Toast（按系统 locale 自动中文/英文）。
+
+- TUI 部分只做通知，不重复注册 `/purge`，不提供常驻徽标或鼠标切换
+- 事件按当前 `location.directory` 过滤，不会在其他项目弹 Toast
+- 宿主缺少 `context.client.rpc` 或 `context.ui.toast` 时静默降级，不影响 Server 注入
+
 ## 验证安装
 
 在 OpenCode 会话中：
@@ -124,4 +139,3 @@ opencode plugin remove opencode-purge
 - 配置文件位于 `~/.config/opencode/purge.jsonc`（受 `XDG_CONFIG_HOME` / `OPENCODE_PURGE_CONFIG` 影响）
 - 文件兜底状态位于 `$XDG_STATE_HOME/opencode/plugins/opencode-purge/`（未设置时使用
   `~/.local/share/opencode/plugins/opencode-purge/`），文件名为项目 hash 的 JSON
-

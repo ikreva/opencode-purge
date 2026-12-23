@@ -2,6 +2,20 @@
 
 本项目的版本号独立于上游提示词版本；上游快照记录在 `upstream-manifest.json`。
 
+## [0.9.0] - 2026-12-23
+
+### Added
+
+- OpenCode CLI/TUI 插件部分：新增 `./tui` 导出（`src/tui.js`），通过 `context.client.rpc(PurgeRpc)` 订阅
+  Server RPC `status` 事件，并使用 `context.ui.toast.show` 渲染原生 TUI Toast。
+- TUI Toast 覆盖 `enabled / disabled / excluded / included / models / status / error` 全部语义事件；
+  支持 `info / success / warning / error` 变体、中文/英文文案（按系统 locale）、按 `location.directory`
+  过滤当前项目事件。
+- TUI 部分不注册命令、不读写 Server 状态；缺少宿主 API 或 Toast 异常时静默降级。
+- `test/tui.test.mjs`：5 项 TUI 单元测试；`npm test` 现为 48 项，CI 与同步 workflow 同步包含该测试文件。
+- 真实 OpenCode CLI TUI `v2.6.7` 验证：`opencode --standalone` 加载插件后（TUI plugins=15），
+  在交互式 TUI 输入 `/purge status` 与 `/purge on` 均出现原生 Toast。
+
 ## [0.8.0] - 2026-12-23
 
 首个公开版本。
@@ -24,3 +38,4 @@
 - OpenCode Desktop（opencode-rune `v2.6.7`）：扩展批准弹窗、插件页、徽标、切换、Toast 与 RPC 往返。
 
 [0.8.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.8.0
+[0.9.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.9.0

@@ -120,3 +120,10 @@ Desktop `Settings > Extensions > Plugins` 或服务 `/api/plugin` 验证。这�
 
 也可查询 RPC `opencode-purge/status` 的 `diagnostics.lastAttempt.reason` 是否为 `injected`。
 
+## 13. CLI/TUI 中看不到 Toast
+
+- 确认安装的包版本包含 `./tui` 导出（0.9.0+）；旧版本或旧安装缓存没有 TUI 部分
+- 在交互式 TUI 中先执行 `/purge status`；正常应在右上角出现 `Purge 状态` Toast
+- 若命令状态变化生效但没有 Toast：检查 `src/tui.js` 是否被宿主加载（日志中的 TUI plugin reconciliation
+  计数应包含外部插件）、当前事件 `location.directory` 是否与当前项目一致
+- TUI 仅提供 Toast 通知，不提供常驻徽标/鼠标切换；使用 `/purge on|off` 控制

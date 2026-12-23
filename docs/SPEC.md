@@ -173,3 +173,12 @@ effective(project) =
 - OpenCode V2 插件 API（`@opencode/plugin` 2.6.x）；Server 端零 import。
 - 缺失 `session.hook` / `rpc.register` / `command.transform` 时逐项降级并记录，不崩溃。
 - Desktop GUI 部分声明 `contract = "1.22"`、能力 `server-rpc`；宿主 dev 契约为 1.23。
+
+## 14. CLI/TUI 插件部分
+
+- `package.json` 导出 `"./tui": "./src/tui.js"`；模块默认导出 `{ id: "opencode-purge-tui", setup(context) }`
+- 通过 `context.client.rpc(PurgeRpc)` 订阅 `status` 事件，使用 `context.ui.toast.show` 显示原生 TUI Toast
+- 变体映射：`enabled`（无模型→`info` / 未命中→`warning` / 命中→`success`）、`disabled/excluded/status`→`info`、
+  `included/models`→`success`、`error`→`error`；`duration = 4000`（毫秒）
+- 事件按 `location.directory` 过滤；缺失宿主 API 或 Toast 异常时静默降级；`setup` 返回清理函数用于取消订阅
+- 不注册 `/purge` 命令、不直接读写 Server 状态，仅做通知

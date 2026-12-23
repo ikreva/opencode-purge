@@ -58,6 +58,8 @@ OpenCode 会话内可直接输入 `/purge` 命令。命令优先注册为 `purge
 - 每次命令执行后发布 RPC 事件 `rpc.opencode-purge.status`，Action 包括：
   `enabled`、`disabled`、`excluded`、`included`、`models`、`status`、`error`
 - Desktop 根据事件里的语义字段本地化 Toast，不依赖服务端文案
+- CLI/TUI 由 `./tui` 插件部分订阅同一 RPC 事件并用 `context.ui.toast.show` 显示原生 Toast；
+  TUI 不重复注册命令，也不提供鼠标切换按钮
 - 状态由项目决定：项目显式值优先；未设置时回落到 `defaultEnabled`
 - 所有命令只影响当前项目，不修改原生 system 提示词文件
 
@@ -67,4 +69,3 @@ OpenCode 会话内可直接输入 `/purge` 命令。命令优先注册为 `purge
 - [模型策略](./MODELS.md)
 - [故障排查](./TROUBLESHOOTING.md)
 - [完整行为规格](./SPEC.md)
-

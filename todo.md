@@ -1,6 +1,6 @@
 # opencode-purge TODO
 
-> 状态：2026-12-23 · 步骤 1–3 已完成 · 43 项测试通过 · `verify-package` OK
+> 状态：2026-12-23 · 步骤 1–3 已完成 · 48 项测试通过 · `verify-package` OK
 > 提示词：`ready=true` · `UPSTREAM_VERSION=1.8.22` · 全量 35,631 / 35,631 字符
 
 ## 约束（已定）
@@ -166,7 +166,11 @@
 
 ## P2 可选
 
-- [ ] TUI 部分（`./tui` 导出）
+- [x] TUI 部分（`./tui` 导出）：`src/tui.js` 订阅 Server RPC `status` 事件并用
+      `context.ui.toast.show` 显示原生 Toast；zh/en、按 location 过滤、容错清理；新增
+      `test/tui.test.mjs`（5 项，测试总数 48）。真实 OpenCode CLI TUI v2.6.7 实测：
+      插件加载后 TUI plugins=15，交互式输入 `/purge status` → `Purge 状态 / 已关闭 · v0.8.0`，
+      `/purge on` → `Purge 已开启 / 已开启；尚未收到模型信息，下一条请求将按策略匹配`
 - [ ] `AddSettingsPage` 设置页
 - [ ] `/purge on --global`
 - [ ] 子会话继承排除

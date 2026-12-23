@@ -18,6 +18,11 @@ gui/init.js ──► Desktop Window 插件（server-rpc）
    ├─ Server.RpcAsync("opencode-purge", ...) ──► 对应 location 的 server 实例
    └─ Server.OnEvent("rpc.opencode-purge.") + Server.Connected 刷新/Toast
 
+src/tui.js ──► TUI 插件（package exports "./tui"）
+   ├─ context.client.rpc(PurgeRpc).events.on("status", ...)
+   ├─ 按 context.location.directory 过滤事件
+   └─ context.ui.toast.show({ title, message, variant, duration })
+
 scripts/sync-from-dsh.mjs → upstream.mjs（解码/适配）→ sync.mjs / build.mjs
    → upstream/prompts/*.md + manifests + runtime/default-prompt.js
 ```
@@ -83,3 +88,13 @@ scripts/sync-from-dsh.mjs → upstream.mjs（解码/适配）→ sync.mjs / buil
 - `test/gui.test.mjs`：VM 沙箱加载 `gui/init.js`，验证 RPC 解包、Toast、抑制窗口、重连与 Memo 版本键
 - `.github/workflows/ci.yml`：Node 22，跑全部测试 + `verify-package`
 - `.github/workflows/sync-upstream.yml`：每 6 小时/手动同步；仅在 `changed && publish` 时 MINOR 升版、提交、打 tag、建 Release
+
+## TUI 部分
+
+- 入口：`package.json` → `exports["./tui"] = "./src/tui.js"`；导出 `{ id: "opencode-purge-tui", setup }`
+- 使用宿主注入的 `context.client.rpc(PurgeRpc)` 订阅 `status` RPC 事件；事件负载 `event.data` 为语义字段
+- Toast 变体：`info` / `success` / `warning` / `error`；`duration` 单位毫秒（当前 4000ms）
+- 文案：内置 zh/en 两套，`locale` 默认 `auto`（按系统 `Intl` locale 选择）；测试可通过
+  `createTuiPlugin({ locale })` 注入
+- 清理：`setup` 返回清理函数，调用 `events.on` 返回的取消函数并设置 disposed，避免重载后重复弹 Toast
+- 容错：缺失 TUI API、Toast 抛错都静默吞掉，不影响 TUI 主流程与 Server 注入
