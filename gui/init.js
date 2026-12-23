@@ -225,7 +225,7 @@ module.exports = plugin.defineWindow((ctx) => {
     void refresh(lastProps)
   })
 
-  function openSettingsFromFooter() {
+  function openSettings() {
     try {
       if (Layout && typeof Layout.OpenSettings === "function") {
         Layout.OpenSettings(core.SETTINGS_PAGE_ID)
@@ -325,6 +325,28 @@ module.exports = plugin.defineWindow((ctx) => {
     })
   }
 
+  // Main left sidebar, directly below the built-in 搜索会话 / 自动化 nav items.
+  // `sidebar.section` is a documented Desktop window slot; rendering a full-width
+  // ghost button with the sliders glyph makes it read as another navigation row.
+  ctx.AddSlot({
+    id: "navigation",
+    at: "sidebar.section",
+    order: 100,
+    render: (view) =>
+      ui.button({
+        key: "opencode-purge-sidebar-entry",
+        text: T("settings.entry"),
+        icon: "sliders",
+        variant: "ghost",
+        w: "full",
+        justify: "start",
+        px: 12,
+        onPress: view.Handler(async () => {
+          openSettings()
+        }),
+      }),
+  })
+
   ctx.AddSlot({
     id: "status",
     at: "sidebar.footer",
@@ -385,16 +407,6 @@ module.exports = plugin.defineWindow((ctx) => {
                 suppressToastUntil = 0
                 Toast.Error(T("toast.error.title"), res?.error || T("toast.error.unknown"))
               }
-            }),
-          }),
-          ui.button({
-            key: "opencode-purge-settings",
-            text: T("settings.open"),
-            icon: "sliders",
-            size: "small",
-            variant: "neutral",
-            onPress: view.Handler(async () => {
-              openSettingsFromFooter()
             }),
           }),
         ]),

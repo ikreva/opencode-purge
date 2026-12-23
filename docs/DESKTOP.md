@@ -32,9 +32,15 @@ capabilities = ["server-rpc"]
 右侧按钮：
 
 - 「切换」调用 RPC `toggle`（快速开关）
-- 带滑杆图标的「设置」调用 `Layout.OpenSettings("opencode-purge")`，打开通过
-  `ctx.AddSettingsPage({ id:"opencode-purge", icon:"sliders", ... })` 注册的独立设置页；
-  `Settings` 侧栏也会出现 Purge 入口
+- 主左侧栏（`ctx.AddSlot({ id:"navigation", at:"sidebar.section", order:100 })`）显示左对齐的
+  滑杆图标入口 `Purge 设置`：`ui.button({ text:"Purge 设置", icon:"sliders", variant:"ghost", w:"full",
+  px:12, justify:"start" })`，整行点击调用 `Layout.OpenSettings("opencode-purge")`
+- 设置入口不再放在 footer；`Settings` 侧栏仍通过
+  `ctx.AddSettingsPage({ id:"opencode-purge", icon:"sliders", ... })` 显示 `Purge 设置` 页面
+
+位置说明：当前 Desktop `2.6.7` 的 `sidebar.section` 容器渲染在内置主导航之前（视觉上在 `新建会话` 上方），
+官方插件 API 没有插入内置导航内部的 slot，因此当前版本无法放到 `自动化` 正下方；上游最新布局已将
+`plugin-sidebar-sections` 放到内置导航 actions 之后，未来宿主升级后同一入口会自动出现在自动化下方。
 
 设置页由共享 `src/settings-core.js` 的 `buildSettingsView()` 生成（Desktop 沙箱内 require 的是
 `gui/settings-core.js`，由 `npm run build:settings-core` 从 ESM 源生成并测试同步），包含总览、通用、当前会话、

@@ -167,3 +167,16 @@ Desktop 的插件沙箱只允许 `require` `gui/` 目录内且被识别的 Commo
 - [x] 版本 0.11.0、文档同步、提交 `ee4efb1`、push main、CI #51329939981 绿色（Tests + Verify package）；
   tag `v0.11.0` 与 GitHub Release 已发布：<https://github.com/ikreva/opencode-purge/releases/tag/v0.11.0>；
   npm 发布继续等待用户 npm 登录或 `NPM_TOKEN`
+
+## 10. v0.11.1 后续调整（Desktop 左侧栏入口）
+
+- Desktop 设置入口从 `sidebar.footer` 移到主左侧栏 `sidebar.section`：
+  `ctx.AddSlot({ id:"navigation", at:"sidebar.section", order:100, render })`，按钮为
+  `text:"Purge 设置", icon:"sliders", variant:"ghost", w:"full", justify:"start", px:12`，整行可点击调用
+  `Layout.OpenSettings("opencode-purge")`；footer 只保留徽标 + `切换`。
+- 真实 Desktop 2.6.7 截图验证：入口与内置导航图标列左对齐；点击可打开统一设置页。
+- 位置限制：2.6.7 把 `plugin-sidebar-sections` 渲染在内置导航 actions 之前（当前显示在 `新建会话` 上方）；
+  `order` 只影响插件 section 之间的排序，不能越入内置导航。上游最新 `sidebar.rs` 已按
+  `actions → plugin-sidebar-sections → sidebar-list` 排列，宿主升级后同一入口自动显示在 `自动化` 下方。
+- 测试/package：GUI 测试断言 `at:"sidebar.section"`、ghost/full/justify:"start"/px:12、点击打开设置、
+  footer 不再有重复设置按钮；`npm test` 59 项通过，版本 0.11.1。

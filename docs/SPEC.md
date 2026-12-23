@@ -155,11 +155,14 @@ effective(project) =
   `capabilities = ["server-rpc"]`（不申请 `network` / `process` / `server-write`）。
 - `gui/init.js` 为 CommonJS（`require("@opencode/plugin")`、`require("@opencode/ui")`，由宿主解析）。
 - 挂载 `ctx.AddSlot({ id: "status", at: "sidebar.footer" })`，`view.Memo` 的版本键包含全部被读状态与
-  `props.directory` 等；`render` 保持同步。footer 包含徽标、`切换` 按钮与 `sliders` 图标「设置」按钮。
+  `props.directory` 等；`render` 保持同步。footer 包含徽标与 `切换` 按钮；另注册
+  `ctx.AddSlot({ id:"navigation", at:"sidebar.section", order:100, ... })`，渲染
+  `ui.button({ key:"opencode-purge-sidebar-entry", text:"Purge 设置", icon:"sliders", variant:"ghost",
+  w:"full", px:12, justify:"start" })`，图标与内置导航图标列左对齐、整行可点击。
 - 徽标状态：`badge.on`（项目）/ `badge.onGlobal`（全局默认）/ `badge.off` / `badge.excluded` /
   `badge.unmatched`（仅当已知模型且未命中）/ `badge.unready`（提示词未构建）/ `badge.error`（离线）。
 - 数据来源：`Server.RpcAsync("opencode-purge", "status", {}, { directory, server })`；
-  `toggle` 按钮调用 `toggle`；`设置` 按钮调用 `Layout.OpenSettings("opencode-purge")`；
+  `toggle` 按钮调用 `toggle`；左侧栏 `Purge 设置` 入口调用 `Layout.OpenSettings("opencode-purge")`；
   `Server.OnEvent("rpc.opencode-purge.", { allServers: true })` 触发刷新与 Toast，
   仅对 `location.directory` 与当前窗口一致的目录弹 Toast；`Server.Connected` 重连后刷新。
 - `Server.RpcAsync` 的 `json` 是原始 HTTP 响应体：真实返回 `{ output: { ...status } }`，GUI 统一解包
@@ -221,3 +224,5 @@ effective(project) =
 - 共享设置 view model 输出 `{ id,title,description,badge,sections:[{id,title,rows:[{id,label,value,tone}],actions:[{id,label,variant,disabled}]}] }`；
   `actionRequest` 是 UI 到 RPC 的唯一动作映射（含无会话时禁用 `session-toggle`），TUI 与 Desktop 不得各自复制映射。
 - 版本 0.11.0 起 TUI footer 点击行为由直接 toggle 改为打开设置；开关控件在设置页「通用」组。
+- 版本 0.11.1 起 Desktop 设置入口移出 footer 到 `sidebar.section` 并左对齐。Desktop 2.6.7 实测该 slot
+  渲染在内置导航（新建会话等）之前；上游最新布局放在内置导航 actions 之后，升级宿主后自动落到自动化下方。

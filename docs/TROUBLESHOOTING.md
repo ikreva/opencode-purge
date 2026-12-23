@@ -31,8 +31,9 @@ CLI 启动后台服务并异步加载插件时存在竞态，第一次列表可�
 
 1. 在 Desktop 弹出的「启用插件“OpenCode Purge”？/ `server-rpc`」批准框点击 **启用**
 2. 或到 `Settings > Extensions > Plugins` 点击 **重新加载**
-3. 确认左下角显示 `Purge OFF`、`切换` 与 `设置`；点击 `切换` 后变蓝为 `Purge ON · 本项目`，
-   点击 `设置` 打开 Purge 设置页
+3. 确认左下角显示 `Purge OFF` 与 `切换`；主左侧栏顶部显示左对齐的滑杆图标 `Purge 设置`
+   （0.11.1 起；Desktop 2.6.7 在「新建会话」上方，新版宿主会在「自动化」下方）；
+   点击 `切换` 后变蓝为 `Purge ON · 本项目`，点击 `Purge 设置` 打开设置页
 
 Desktop 按 GUI 文件哈希批准；每次修改 `gui/` 下文件后需要重新批准。
 

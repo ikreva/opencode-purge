@@ -23,7 +23,8 @@ src/settings-core.js ──► 共享设置核心（ESM 源，无 UI/宿主依�
 gui/locales/{zh,en}.json ◄── Desktop I18n 与 TUI translate 共用唯一文案源
 
 gui/init.js ──► Desktop Window 插件（server-rpc）
-   ├─ 侧边栏 badge + toggle + 设置按钮（sidebar.footer）
+   ├─ sidebar.footer：实时 badge + toggle 快速按钮
+   ├─ sidebar.section：左对齐滑杆图标入口「Purge 设置」→ Layout.OpenSettings("opencode-purge")
    ├─ ctx.AddSettingsPage({id:"opencode-purge",icon:"sliders"}) → 共享 buildSettingsView → ui.settingsList/Row
    ├─ Layout.OpenSettings("opencode-purge")；动作经 actionRequest → Server.RpcAsync
    ├─ Server.RpcAsync("opencode-purge", ...) ──► 对应 location 的 server 实例
@@ -107,7 +108,7 @@ scripts/sync-from-dsh.mjs → upstream.mjs（解码/适配）→ sync.mjs / buil
 - `test/offline.test.mjs`：配置/模型/注入/命令/状态/RPC/原生过滤/版本脚本
 - `test/sync.test.mjs`：上游解密、适配、同步幂等与完整打包
 - `test/gui.test.mjs`：VM 沙箱加载 `gui/init.js`，验证 RPC 解包、Toast、抑制窗口、重连、Memo 版本键、
-  footer 设置按钮与 AddSettingsPage 渲染/动作 RPC
+  左侧栏 `sidebar.section` 入口（左对齐 + 打开设置）与 AddSettingsPage 渲染/动作 RPC
 - `test/settings-core.test.mjs`：共享设置 view model、动作映射、layers Toast、locale
 - `.github/workflows/ci.yml`：Node 22，跑全部测试 + `verify-package`
 - `.github/workflows/sync-upstream.yml`：每 6 小时/手动同步；仅在 `changed && publish` 时 MINOR 升版、提交、打 tag、建 Release

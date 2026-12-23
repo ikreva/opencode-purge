@@ -2,6 +2,27 @@
 
 本项目的版本号独立于上游提示词版本；上游快照记录在 `upstream-manifest.json`。
 
+## [0.11.1] - 2026-12-23
+
+### Changed
+
+- Desktop 的 Purge 设置入口从 `sidebar.footer` 移到主左侧栏：通过
+  `ctx.AddSlot({ id:"navigation", at:"sidebar.section", order:100, render })` 注册
+  `Purge 设置`（`icon:"sliders"`, `variant:"ghost"`, `w:"full"`, `justify:"start"`, `px:12`）。
+- 入口改为左对齐，图标与 `新建会话 / 主页 / 搜索会话 / 自动化` 的左侧图标列对齐，文字从同一列起始；
+  整行可点击，调用 `Layout.OpenSettings("opencode-purge")`。
+- Desktop 侧栏底部（`sidebar.footer`）只保留实时状态徽标与 `切换` 快速按钮，不再重复放 `设置` 按钮。
+
+### Host note
+
+- 实测 OpenCode Desktop `2.6.7` 把 `sidebar.section` 内容渲染在内置主导航之前（视觉上位于
+  `新建会话` 上方），所以当前版本无法用官方插件 API 精确放到 `自动化` 下方；`order` 只排序插件
+  section 之间，不能插入内置导航内部。
+- 上游 Desktop 最新布局已把 `plugin-sidebar-sections` 放在内置导航 actions 之后、会话列表之前；
+  同一插件代码在升级后的宿主上会自动显示在 `自动化` 下方。TUI 不受此调整影响。
+- 真实 Desktop 回归：左侧栏顶部显示左对齐 `Purge 设置`（滑杆图标），点击打开统一设置页；
+  footer 为 `Purge ON · 本项目` + `切换`；`npm test` 59 项通过。
+
 ## [0.11.0] - 2026-12-23
 
 ### Added
@@ -101,3 +122,4 @@
 [0.9.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.9.0
 [0.10.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.10.0
 [0.11.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.11.0
+[0.11.1]: https://github.com/ikreva/opencode-purge/releases/tag/v0.11.1

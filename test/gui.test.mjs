@@ -242,7 +242,7 @@ test("gui: locale catalogs match each other and cover every key used by init.js"
 
 test("gui: renders badge, refreshes via RPC, toggles and shows a success toast", async () => {
   const gui = loadGui("zh")
-  const slot = gui.slots[0]
+  const slot = gui.slots.find((item) => item.at === "sidebar.footer")
   assert.equal(slot.id, "status")
   assert.equal(slot.at, "sidebar.footer")
 
@@ -268,7 +268,7 @@ test("gui: renders badge, refreshes via RPC, toggles and shows a success toast",
 
 test("gui: accepts unwrapped RPC payloads as well as { output } envelopes", async () => {
   const gui = loadGui("zh", { wrapped: false })
-  const slot = gui.slots[0]
+  const slot = gui.slots.find((item) => item.at === "sidebar.footer")
   const props = { directory: "D:/proj", server: "local" }
   slot.render(view, props)
   await tick()
@@ -282,7 +282,7 @@ test("gui: accepts unwrapped RPC payloads as well as { output } envelopes", asyn
 
 test("gui: click renders one toast even when the server event arrives before RpcAsync resolves", async () => {
   const gui = loadGui("zh", { emitOnToggle: true })
-  const slot = gui.slots[0]
+  const slot = gui.slots.find((item) => item.at === "sidebar.footer")
   const props = { directory: "D:/proj", server: "local" }
   slot.render(view, props)
   await tick()
@@ -304,7 +304,7 @@ test("gui: click renders one toast even when the server event arrives before Rpc
 
 test("gui: click suppresses only events inside the 2500ms window", async () => {
   const gui = loadGui("zh", { startTime: 1_000_000 })
-  const slot = gui.slots[0]
+  const slot = gui.slots.find((item) => item.at === "sidebar.footer")
   const props = { directory: "D:/proj", server: "local" }
   slot.render(view, props)
   await tick()
@@ -335,7 +335,7 @@ test("gui: click suppresses only events inside the 2500ms window", async () => {
 
 test("gui: Server.Connected refreshes status after reconnect", async () => {
   const gui = loadGui("zh")
-  const slot = gui.slots[0]
+  const slot = gui.slots.find((item) => item.at === "sidebar.footer")
   const props = { directory: "D:/proj", server: "local" }
   slot.render(view, props)
   await tick()
@@ -351,7 +351,7 @@ test("gui: Server.Connected refreshes status after reconnect", async () => {
 
 test("gui: view.Memo version key changes when model availability changes", async () => {
   const gui = loadGui("zh")
-  const slot = gui.slots[0]
+  const slot = gui.slots.find((item) => item.at === "sidebar.footer")
   const props = { directory: "D:/proj", server: "local" }
   gui.setSnapshot({ enabled: true, source: "project", matched: false, model: "", ready: true })
   const calls = []
@@ -383,17 +383,24 @@ test("gui: view.Memo version key changes when model availability changes", async
   assert.equal(findChild(tree, "badge").props.text, "Purge 未命中")
 })
 
-test("gui: footer settings button opens the Purge settings page", async () => {
+test("gui: left navigation entry below automations opens the Purge settings page", async () => {
   const gui = loadGui("zh")
-  const slot = gui.slots[0]
-  const props = { directory: "D:/proj", server: "local" }
-  slot.render(view, props)
-  await tick()
-  const tree = slot.render(view, props)
-  const settingsButton = tree.children.find((child) => child.type === "button" && child.props.key === "opencode-purge-settings")
-  assert.ok(settingsButton)
-  assert.equal(settingsButton.props.icon, "sliders")
-  await settingsButton.props.onPress()
+  const nav = gui.slots.find((item) => item.at === "sidebar.section")
+  assert.ok(nav)
+  assert.equal(nav.id, "navigation")
+  const entry = nav.render(view, {})
+  assert.equal(entry.type, "button")
+  assert.equal(entry.props.key, "opencode-purge-sidebar-entry")
+  assert.equal(entry.props.text, "Purge 设置")
+  assert.equal(entry.props.icon, "sliders")
+  assert.equal(entry.props.variant, "ghost")
+  assert.equal(entry.props.w, "full")
+  assert.equal(entry.props.justify, "start")
+  assert.equal(entry.props.px, 12)
+  const footer = gui.slots.find((item) => item.at === "sidebar.footer")
+  const footerTree = footer.render(view, { directory: "D:/proj", server: "local" })
+  assert.ok(!footerTree.children.some((child) => child.props?.key === "opencode-purge-settings"))
+  await entry.props.onPress()
   assert.deepEqual(gui.openedSettings, ["opencode-purge"])
   assert.equal(gui.pages.length, 1)
   assert.equal(gui.pages[0].id, "opencode-purge")
@@ -401,7 +408,7 @@ test("gui: footer settings button opens the Purge settings page", async () => {
 
 test("gui: settings page renders the shared view model and actions call server RPC", async () => {
   const gui = loadGui("zh")
-  const slot = gui.slots[0]
+  const slot = gui.slots.find((item) => item.at === "sidebar.footer")
   const props = { directory: "D:/proj", server: "local" }
   slot.render(view, props)
   await tick()
@@ -438,7 +445,7 @@ test("gui: settings page renders the shared view model and actions call server R
 
 test("gui: server event toasts for the matching directory only", async () => {
   const gui = loadGui("en")
-  const slot = gui.slots[0]
+  const slot = gui.slots.find((item) => item.at === "sidebar.footer")
   const props = { directory: "D:/proj", server: "local" }
   slot.render(view, props)
   await tick()
@@ -482,7 +489,7 @@ test("gui: server event toasts for the matching directory only", async () => {
 
 test("gui: enabling before any model is known shows pending copy, not unmatched", async () => {
   const gui = loadGui("zh")
-  const slot = gui.slots[0]
+  const slot = gui.slots.find((item) => item.at === "sidebar.footer")
   const props = { directory: "D:/proj", server: "local" }
   gui.setSnapshot({ enabled: false, source: "default", matched: false, model: "" })
   slot.render(view, props)
