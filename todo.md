@@ -1,6 +1,6 @@
 # opencode-purge TODO
 
-> 状态：2026-12-23 · 步骤 1–3 已完成 · 48 项测试通过 · `verify-package` OK
+> 状态：2026-12-23 · v0.9.0（含 TUI）· 步骤 1–3 已完成 · 48 项测试通过 · `verify-package` OK
 > 提示词：`ready=true` · `UPSTREAM_VERSION=1.8.22` · 全量 35,631 / 35,631 字符
 
 ## 约束（已定）
