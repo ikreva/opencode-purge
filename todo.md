@@ -42,11 +42,12 @@
   - [x] `workflow_dispatch` 演练无变化路径：上游 latest release `v1.8.22`、master `1ef536a` 与本地
         manifest 一致；run `51321908159` 成功，日志 `[sync] no upstream changes` /
         `changed=false publish=false`；Tests/Verify/Bump/Commit/Tag/Issue 步骤按条件全部跳过
-- [ ] **Step 4｜最终打包冒烟（不发布 npm）**
-  - [ ] `npm test`、`npm run verify:package`、`npm pack --dry-run` 全部通过
-  - [ ] tarball 落盘安装到临时目录并导入 `src/index.js` / `src/rpc.js`
-  - [ ] 确认包中无 `docs/PLAN.md`、`docs/PROMPT-MAP.md`、`todo.md`、`test/`、`scripts/`
-  - [ ] 确认包含 `LICENSE`、`NOTICE.md`、`docs/upstream/*`
+- [x] **Step 4｜最终打包冒烟（不发布 npm）**
+  - [x] `npm test`（43 通过）、`npm run verify:package`（OK，51 文件）、`npm pack --dry-run` 全部通过
+  - [x] tarball `opencode-purge-0.8.0.tgz`（59,658 字节 / 41 entries）落盘安装到临时目录并成功导入
+        `src/index.js` / `src/rpc.js` / `runtime/default-prompt.js`（`promptVersion=1.8.22`、`promptChars=35631`）
+  - [x] 确认包中无 `docs/PLAN.md`、`docs/PROMPT-MAP.md`、`todo.md`、`test/`、`scripts/`
+  - [x] 确认包含 `LICENSE`、`NOTICE.md`、`docs/upstream/*`、新增用户文档与 runtime
 - [ ] **Step 5｜提交并确认 CI**
   - [ ] 所有改动 commit + push，`git status` 干净
   - [ ] CI（Tests + Verify package）绿色
@@ -155,7 +156,7 @@
 - [ ] 手动 `workflow_dispatch` 演练：无变化已通过；有变更自动发布 / 失败两条路径待用测试上游或故障注入验证
 - [ ] npm 发布配置（`NPM_TOKEN`，`npm publish --access public`）
 - [x] `package.json` 补 `repository` / `homepage` / `bugs` / `author` / `keywords`
-- [ ] `npm pack` 产物安装验证
+- [x] `npm pack` 产物安装验证（最终 41 files / 59,658 bytes，临时目录安装导入通过）
 
 ## P2 可选
 
