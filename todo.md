@@ -36,10 +36,12 @@
   - [x] README 移除硬编码字符数/字节数/SHA，改以两个 manifest 为准；增加完整文档索引
   - 同步修正：`schema/purge.schema.json` 的 `$id` 改为 `ikreva/opencode-purge` 并补 `home` 保留字段；
     `docs/SPEC.md` 状态快照补 `diagnostics.lastAttempt/native`
-- [ ] **Step 3｜同步 workflow 收尾**
-  - [ ] `gh label create upstream-sync`
-  - [ ] `sync-upstream.yml` 失败建 issue 加 `--label upstream-sync`
-  - [ ] `workflow_dispatch` 演练无变化路径（先确认上游没有新版本，避免意外自动发布）
+- [x] **Step 3｜同步 workflow 收尾**
+  - [x] `gh label create upstream-sync`（颜色 `#1D76DB`）
+  - [x] `sync-upstream.yml` 失败建 issue 加 `--label upstream-sync`
+  - [x] `workflow_dispatch` 演练无变化路径：上游 latest release `v1.8.22`、master `1ef536a` 与本地
+        manifest 一致；run `51321908159` 成功，日志 `[sync] no upstream changes` /
+        `changed=false publish=false`；Tests/Verify/Bump/Commit/Tag/Issue 步骤按条件全部跳过
 - [ ] **Step 4｜最终打包冒烟（不发布 npm）**
   - [ ] `npm test`、`npm run verify:package`、`npm pack --dry-run` 全部通过
   - [ ] tarball 落盘安装到临时目录并导入 `src/index.js` / `src/rpc.js`
@@ -149,8 +151,8 @@
 
 - [x] 建 GitHub 仓库 <https://github.com/ikreva/opencode-purge> 并 push：公开仓库，默认分支 `main`，
       初始提交 `714416e8f48ed16632beb07f391db1be0bf992e9`；首次 CI run 成功（16s）
-- [ ] 启用 Actions；添加 `upstream-sync` label
-- [ ] 手动 `workflow_dispatch` 演练：无变化 / 有变更自动发布 / 失败三条路径
+- [x] 启用 Actions；添加 `upstream-sync` label
+- [ ] 手动 `workflow_dispatch` 演练：无变化已通过；有变更自动发布 / 失败两条路径待用测试上游或故障注入验证
 - [ ] npm 发布配置（`NPM_TOKEN`，`npm publish --access public`）
 - [x] `package.json` 补 `repository` / `homepage` / `bugs` / `author` / `keywords`
 - [ ] `npm pack` 产物安装验证
