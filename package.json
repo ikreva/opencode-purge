@@ -1,0 +1,50 @@
+{
+  "name": "opencode-purge",
+  "version": "0.8.0",
+  "type": "module",
+  "description": "OpenCode V2 prompt-injection plugin: per-model scope, project-scoped toggle, zero runtime dependencies, native Desktop feedback",
+  "license": "MIT",
+  "author": "ikreva",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "system-prompt",
+    "prompt-customization",
+    "desktop"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikreva/opencode-purge.git"
+  },
+  "homepage": "https://github.com/ikreva/opencode-purge#readme",
+  "bugs": {
+    "url": "https://github.com/ikreva/opencode-purge/issues"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./rpc": "./src/rpc.js",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": [
+    "src",
+    "gui",
+    "runtime",
+    "schema",
+    "docs/SPEC.md",
+    "docs/DESKTOP.md",
+    "docs/CHANGELOG.md",
+    "docs/upstream",
+    "NOTICE.md",
+    "CONTRIBUTORS.md",
+    "upstream-manifest.json",
+    "prompt-manifest.json"
+  ],
+  "scripts": {
+    "build:prompt": "node scripts/build-default-prompt.mjs",
+    "test": "node --test test/offline.test.mjs test/sync.test.mjs test/gui.test.mjs",
+    "verify:package": "node scripts/verify-package.mjs"
+  }
+}

@@ -1,0 +1,8 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "opencode-purge"
+name = "OpenCode Purge"
+version = "0.8.0"
+contract = "1.22"
+entry = "init.js"
+description = "Show Purge status in the sidebar footer and toggle it with one click."
+capabilities = ["server-rpc"]

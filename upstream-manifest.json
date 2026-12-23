@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",
+    "original": "https://github.com/YuJunZhiXue/dsh-purge",
+    "tag": "v1.8.22",
+    "commit": "1ef536a6df80e09db1d488bc5b5dd37a0c36548c",
+    "license": "MIT",
+    "syncedAt": "2026-12-23T10:19:39.491Z"
+  },
+  "assets": {
+    "CONTRIBUTORS.md": {
+      "sha256": "c39d1ecfd4f653802c2df79685115cafedbb01d2d0f532e60618d0f612503785",
+      "bytes": 5313
+    },
+    "LICENSE": {
+      "sha256": "1aa8847f960d236c300a89939174c91c34e52a9d73a2d5d0652a367d322a781b",
+      "bytes": 1063
+    },
+    "NOTICE.md": {
+      "sha256": "4b6d20b8ae5ae7b739b71bfabbb8d051c6bb3a6d10d9d4c9209c2234b3eb5665",
+      "bytes": 1147
+    },
+    "lib/asset-table.js": {
+      "sha256": "dcf0d3d2a5497d4fce57fbe4a23158a028083d5116f3d1a96032004ae8ff6465",
+      "bytes": 23730
+    },
+    "lib/boost.js": {
+      "sha256": "0c6554cc04c1efe7a63862819043dd67bb4461b3698c6932f4b794382b6ef9c3",
+      "bytes": 2752
+    },
+    "lib/capability-protocol.js": {
+      "sha256": "49a7c72d99b41128d50a105af7d7c4138654f2e9a4513a62fd535e1653dda2b7",
+      "bytes": 3268
+    },
+    "lib/core.js": {
+      "sha256": "43faf95698047ed1c4bfbc77821a2649112c833a8de72dc01916140c7f0afd68",
+      "bytes": 229032
+    },
+    "lib/identity.js": {
+      "sha256": "4a503dd22ce8aa5be540bffa8fe806150d5e960be2643005b276381f28b83661",
+      "bytes": 44906
+    },
+    "lib/phase1-keep.js": {
+      "sha256": "ed5beaf3339ec1e33765aa2b2bbd2d40c0b30c90476621e593b0e79e7d1b5104",
+      "bytes": 904
+    },
+    "lib/table-key.js": {
+      "sha256": "cd7ab3512992f35f5bc08150da245f60bf4f11efbf83f3120583a8e7ef821cda",
+      "bytes": 915
+    },
+    "lib/table-read.js": {
+      "sha256": "b97cd96220253eadacb1f9164bf574287b3eda7b5d9c2fad41911993ade8bf8e",
+      "bytes": 567
+    },
+    "presets/unrestricted/agent.cordis.yml": {
+      "sha256": "24a1d1d7441c29b345babbbd60bce67f59f764bfa6b5ddefd6527f8660e6e6b6",
+      "bytes": 15190
+    },
+    "presets/unrestricted/preset.yml": {
+      "sha256": "24beb324086a107414bd375a8a28df32b49beaf55441895b87f56480a5262c3b",
+      "bytes": 252
+    }
+  },
+  "adapted": {
+    "generator": "scripts/build-default-prompt.mjs",
+    "runtimeFile": "runtime/default-prompt.js",
+    "sha256": "76c2679250ed0edab3fb35aa4e2ee98a022e4fdb133378621105d3c3cce0dd5f",
+    "chars": 35631,
+    "bytes": 39819,
+    "capabilityVersion": "1",
+    "ready": true,
+    "changes": [
+      "Step 1 scaffold: runtime prompt is an explicit unbuilt placeholder until the sync pipeline (step 2) populates upstream/prompts.",
+      "Content gate removed: prompt sections are bundled in full without filtering."
+    ],
+    "builtAt": "2026-12-23T10:19:39.545Z"
+  }
+}

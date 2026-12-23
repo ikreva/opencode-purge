@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/opencode-purge/opencode-purge/schema/purge.schema.json",
+  "title": "opencode-purge configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "defaultEnabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Global default used when a project has no explicit toggle. Off by default."
+    },
+    "layers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "main": { "type": "boolean", "default": true },
+        "boost": { "type": "boolean", "default": true },
+        "capability": { "type": "boolean", "default": true }
+      }
+    },
+    "modelPolicy": {
+      "description": "Which provider/model pairs the plugin may inject into. '*' matches any characters including '/'.",
+      "oneOf": [
+        { "type": "string", "enum": ["all", "none"] },
+        { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "include": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "exclude": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          }
+        }
+      ]
+    },
+    "excludeSessions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "default": []
+    },
+    "agents": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "default": [],
+      "description": "Agent whitelist. Empty means all agents."
+    },
+    "debug": { "type": "boolean", "default": false },
+    "experimental": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lateGuard": {
+          "type": "boolean",
+          "default": false,
+          "description": "Experimental http.request body guard. Disabled by default."
+        }
+      }
+    }
+  }
+}

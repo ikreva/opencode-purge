@@ -1,0 +1,330 @@
+import fs from "node:fs"
+import path from "node:path"
+import vm from "node:vm"
+import test from "node:test"
+import assert from "node:assert/strict"
+import { fileURLToPath } from "node:url"
+import { ERRORS } from "../src/copy.js"
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+const readText = (rel) => fs.readFileSync(path.join(root, rel), "utf8")
+const readJson = (rel) => JSON.parse(readText(rel))
+
+function loadGui(locale, { wrapped = true, emitOnToggle = false } = {}) {
+  const code = readText("gui/init.js")
+  const strings = readJson(`gui/locales/${locale}.json`)
+  const toasts = []
+  const rpcCalls = []
+  const slots = []
+  const events = { on: [], connected: [] }
+
+  let snapshot = {
+    pluginVersion: "0.8.0",
+    upstreamVersion: "1.8.22",
+    enabled: false,
+    scope: "project",
+    source: "default",
+    layers: { main: true, boost: true, capability: true },
+    model: "deepseek/deepseek-chat",
+    matched: true,
+    excluded: false,
+    ready: true,
+    policy: "all",
+    prompt: { chars: 10, approxTokens: 4, sha256: "x", capabilityVersion: "1" },
+    config: { valid: true, warnings: [] },
+    state: { backend: "storage", degraded: false, warnings: [] },
+    hooks: { context: "ok", "http.request": "disabled" },
+    diagnostics: { lastError: null },
+  }
+
+  const Server = {
+    async RpcAsync(id, method, input, options) {
+      rpcCalls.push({ id, method, input, options })
+      const envelope = (value) => (wrapped ? { output: { ...value } } : { ...value })
+      if (method === "status") return { ok: true, status: 200, json: envelope(snapshot) }
+      if (method === "toggle") {
+        snapshot = { ...snapshot, enabled: !snapshot.enabled, source: "project" }
+        if (emitOnToggle) {
+          events.on[0]?.cb({
+            type: "rpc.opencode-purge.status",
+            location: { directory: options.directory },
+            data: { action: snapshot.enabled ? "enabled" : "disabled", ...snapshot },
+          })
+        }
+        return { ok: true, status: 200, json: envelope(snapshot) }
+      }
+      return { ok: false, status: 404, error: "unknown method" }
+    },
+    OnEvent(prefix, options) {
+      return {
+        Connect(cb) {
+          events.on.push({ prefix, options, cb })
+          return () => {}
+        },
+      }
+    },
+    Connected: {
+      Connect(cb) {
+        events.connected.push(cb)
+        return () => {}
+      },
+    },
+  }
+
+  const Toast = {
+    Success: (title, description) => toasts.push({ kind: "success", title, description }),
+    Error: (title, description) => toasts.push({ kind: "error", title, description }),
+    Info: (title, description) => toasts.push({ kind: "info", title, description }),
+    Show: (spec) => toasts.push({ kind: "show", ...spec }),
+  }
+
+  const I18n = {
+    T(key, vars) {
+      let text = strings[key]
+      if (text === undefined) return key
+      for (const [name, value] of Object.entries(vars ?? {})) text = text.replaceAll(`{{${name}}}`, String(value))
+      return text
+    },
+  }
+
+  const ctx = {
+    GetService(name) {
+      return { Server, Toast, I18n }[name]
+    },
+    CreateSignal() {
+      return { Fire() {}, Version() { return 0 } }
+    },
+    AddSlot(spec) {
+      slots.push(spec)
+      return { dispose() {} }
+    },
+  }
+
+  const ui = {
+    frame: (props, children) => ({ type: "frame", props, children }),
+    badge: (props) => ({ type: "badge", props }),
+    button: (props) => ({ type: "button", props }),
+  }
+
+  const module = { exports: {} }
+  const sandbox = {
+    module,
+    exports: module.exports,
+    require(id) {
+      if (id === "@opencode/plugin") return { defineWindow: (fn) => fn }
+      if (id === "@opencode/ui") return ui
+      throw new Error(`unexpected require: ${id}`)
+    },
+    Date,
+    Promise,
+    console,
+    setTimeout,
+    clearTimeout,
+  }
+  vm.runInNewContext(code, sandbox, { filename: "gui/init.js" })
+  sandbox.module.exports(ctx)
+
+  return {
+    slots,
+    toasts,
+    rpcCalls,
+    events,
+    setSnapshot(next) {
+      snapshot = { ...snapshot, ...next }
+    },
+  }
+}
+
+const view = { Memo: (_key, _version, build) => build(), Handler: (fn) => fn }
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+function findChild(tree, type) {
+  return tree.children.find((child) => child.type === type)
+}
+
+test("gui: plugin.toml manifest and package exports", () => {
+  const toml = readText("gui/plugin.toml")
+  const pick = (name) => new RegExp(`^${name}\\s*=\\s*(.+)$`, "m").exec(toml)?.[1]?.trim()
+  const pkg = readJson("package.json")
+
+  assert.equal(pick("id"), '"opencode-purge"')
+  assert.match(pick("contract"), /^"\d+\.\d+"$/)
+  assert.equal(pick("entry"), '"init.js"')
+  assert.equal(pick("version"), `"${pkg.version}"`)
+  assert.match(toml, /^capabilities\s*=\s*\["server-rpc"\]$/m)
+  assert.ok(fs.existsSync(path.join(root, "gui", "init.js")))
+  assert.ok(fs.existsSync(path.join(root, "gui", "package.json")))
+
+  assert.equal(pkg.exports["./gui-experimental"], "./gui/plugin.toml")
+  assert.ok(pkg.files.includes("gui"))
+})
+
+test("gui: locale catalogs match each other and cover every key used by init.js", () => {
+  const zh = readJson("gui/locales/zh.json")
+  const en = readJson("gui/locales/en.json")
+  assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort())
+
+  const code = readText("gui/init.js")
+  const used = new Set([...code.matchAll(/"(?:badge|action|toast|error)\.[A-Za-z0-9_.]+"/g)].map((m) => m[0].slice(1, -1)))
+  assert.ok(used.size > 10)
+  for (const key of used) {
+    assert.ok(key in zh, `zh missing key ${key}`)
+    assert.ok(key in en, `en missing key ${key}`)
+  }
+
+  const errorKeys = [...code.matchAll(/"(error\.[A-Z_]+)"/g)].map((m) => m[1].replace(/^error\./, ""))
+  assert.deepEqual([...new Set(errorKeys)].sort(), Object.keys(ERRORS).sort())
+})
+
+test("gui: renders badge, refreshes via RPC, toggles and shows a success toast", async () => {
+  const gui = loadGui("zh")
+  const slot = gui.slots[0]
+  assert.equal(slot.id, "status")
+  assert.equal(slot.at, "sidebar.footer")
+
+  const props = { directory: "D:/proj", server: "local" }
+  slot.render(view, props)
+  await tick()
+
+  const offTree = slot.render(view, props)
+  const offBadge = findChild(offTree, "badge")
+  assert.ok(offBadge.props.text.includes("Purge OFF"))
+  assert.equal(gui.rpcCalls[0].id, "opencode-purge")
+  assert.equal(gui.rpcCalls[0].method, "status")
+  assert.equal(gui.rpcCalls[0].options.directory, "D:/proj")
+
+  const button = findChild(offTree, "button")
+  await button.props.onPress()
+  assert.ok(gui.toasts.some((t) => t.kind === "success" && t.title.includes("已开启")))
+
+  const onTree = slot.render(view, props)
+  const onBadge = findChild(onTree, "badge")
+  assert.ok(onBadge.props.text.includes("Purge ON"))
+})
+
+test("gui: accepts unwrapped RPC payloads as well as { output } envelopes", async () => {
+  const gui = loadGui("zh", { wrapped: false })
+  const slot = gui.slots[0]
+  const props = { directory: "D:/proj", server: "local" }
+  slot.render(view, props)
+  await tick()
+  const offTree = slot.render(view, props)
+  assert.ok(findChild(offTree, "badge").props.text.includes("Purge OFF"))
+
+  await findChild(offTree, "button").props.onPress()
+  assert.ok(gui.toasts.some((t) => t.kind === "success" && t.title.includes("已开启")))
+  assert.ok(findChild(slot.render(view, props), "badge").props.text.includes("Purge ON"))
+})
+
+test("gui: click renders one toast even when the server event arrives before RpcAsync resolves", async () => {
+  const gui = loadGui("zh", { emitOnToggle: true })
+  const slot = gui.slots[0]
+  const props = { directory: "D:/proj", server: "local" }
+  slot.render(view, props)
+  await tick()
+
+  const button = findChild(slot.render(view, props), "button")
+  await button.props.onPress()
+  await tick()
+  const enabledToasts = gui.toasts.filter((t) => t.title === "Purge 已开启")
+  assert.equal(enabledToasts.length, 1)
+  assert.ok(findChild(slot.render(view, props), "badge").props.text.includes("Purge ON"))
+
+  gui.toasts.length = 0
+  await findChild(slot.render(view, props), "button").props.onPress()
+  await tick()
+  const disabledToasts = gui.toasts.filter((t) => t.title === "Purge 已关闭")
+  assert.equal(disabledToasts.length, 1)
+  assert.ok(findChild(slot.render(view, props), "badge").props.text.includes("Purge OFF"))
+})
+
+test("gui: server event toasts for the matching directory only", async () => {
+  const gui = loadGui("en")
+  const slot = gui.slots[0]
+  const props = { directory: "D:/proj", server: "local" }
+  slot.render(view, props)
+  await tick()
+
+  gui.setSnapshot({ enabled: true, source: "project", matched: true, model: "deepseek/deepseek-chat" })
+  const handler = gui.events.on[0].cb
+  assert.equal(gui.events.on[0].prefix, "rpc.opencode-purge.")
+
+  handler({
+    type: "rpc.opencode-purge.status",
+    server: "local",
+    location: { directory: "D:/proj" },
+    data: {
+      action: "enabled",
+      enabled: true,
+      matched: true,
+      model: "deepseek/deepseek-chat",
+      pluginVersion: "0.8.0",
+      upstreamVersion: "1.8.22",
+      policy: "all",
+      code: "OK",
+    },
+  })
+  await tick()
+  assert.ok(
+    gui.toasts.some((t) => t.kind === "success" && t.title === "Purge enabled" && t.description.includes("deepseek/deepseek-chat")),
+  )
+
+  const before = gui.toasts.length
+  handler({
+    type: "rpc.opencode-purge.status",
+    server: "local",
+    location: { directory: "D:/other" },
+    data: { action: "disabled", enabled: false },
+  })
+  assert.equal(gui.toasts.length, before)
+
+  const tree = slot.render(view, props)
+  assert.ok(findChild(tree, "badge").props.text.includes("Purge ON · project"))
+})
+
+test("gui: enabling before any model is known shows pending copy, not unmatched", async () => {
+  const gui = loadGui("zh")
+  const slot = gui.slots[0]
+  const props = { directory: "D:/proj", server: "local" }
+  gui.setSnapshot({ enabled: false, source: "default", matched: false, model: "" })
+  slot.render(view, props)
+  await tick()
+
+  const offTree = slot.render(view, props)
+  const button = findChild(offTree, "button")
+  await button.props.onPress()
+
+  const enabledToast = gui.toasts.find((t) => t.title === "Purge 已开启")
+  assert.ok(enabledToast)
+  assert.equal(enabledToast.kind, "show")
+  assert.equal(enabledToast.variant, "default")
+  assert.match(enabledToast.description, /尚未收到模型信息/)
+  assert.ok(!enabledToast.description.includes("未命中策略"))
+
+  const onBadge = findChild(slot.render(view, props), "badge")
+  assert.ok(onBadge.props.text.includes("Purge ON"))
+
+  const gui2 = loadGui("zh")
+  gui2.slots[0].render(view, props)
+  await tick()
+  gui2.events.on[0].cb({
+    type: "rpc.opencode-purge.status",
+    location: { directory: "D:/proj" },
+    data: { action: "enabled", enabled: true, model: "deepseek/deepseek-chat", matched: false, policy: "openai/*" },
+  })
+  await tick()
+  const unmatched = gui2.toasts.find((t) => t.title === "Purge 已开启")
+  assert.ok(unmatched)
+  assert.match(unmatched.description, /未命中策略/)
+})
+
+test("gui: error events use localized error copy", async () => {
+  const gui = loadGui("zh")
+  const handler = gui.events.on[0].cb
+  handler({
+    type: "rpc.opencode-purge.status",
+    location: { directory: "D:/proj" },
+    data: { action: "error", enabled: false, code: "E_BAD_COMMAND" },
+  })
+  assert.ok(gui.toasts.some((t) => t.kind === "error" && t.description.includes("无法识别的命令")))
+})

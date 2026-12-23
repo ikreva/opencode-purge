@@ -1,0 +1,22 @@
+{
+  "upstream": {
+    "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",
+    "tag": "v1.8.22",
+    "commit": "1ef536a6df80e09db1d488bc5b5dd37a0c36548c",
+    "license": "MIT"
+  },
+  "adapted": {
+    "generator": "scripts/build-default-prompt.mjs",
+    "runtimeFile": "runtime/default-prompt.js",
+    "sha256": "76c2679250ed0edab3fb35aa4e2ee98a022e4fdb133378621105d3c3cce0dd5f",
+    "chars": 35631,
+    "bytes": 39819,
+    "capabilityVersion": "1",
+    "ready": true,
+    "changes": [
+      "Step 1 scaffold: runtime prompt is an explicit unbuilt placeholder until the sync pipeline (step 2) populates upstream/prompts.",
+      "Content gate removed: prompt sections are bundled in full without filtering."
+    ],
+    "builtAt": "2026-12-23T10:20:22.014Z"
+  }
+}
