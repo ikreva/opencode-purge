@@ -126,4 +126,7 @@ Desktop `Settings > Extensions > Plugins` 或服务 `/api/plugin` 验证。这�
 - 在交互式 TUI 中先执行 `/purge status`；正常应在右上角出现 `Purge 状态` Toast
 - 若命令状态变化生效但没有 Toast：检查 `src/tui.js` 是否被宿主加载（日志中的 TUI plugin reconciliation
   计数应包含外部插件）、当前事件 `location.directory` 是否与当前项目一致
-- TUI 仅提供 Toast 通知，不提供常驻徽标/鼠标切换；使用 `/purge on|off` 控制
+- 0.10.0+ 在右侧栏底部还有常驻徽标；**右侧栏默认可能是隐藏的**：在会话中按 `ctrl+x b` 或命令面板
+  （`ctrl+p`）运行 `Show sidebar`，底部应显示 `Purge OFF 切换` / `Purge ON · 本项目 切换`
+- 点击徽标无反应时：先确认终端支持鼠标（Windows Terminal / 常见现代终端）；点击整块徽标区域，
+  若终端拦截鼠标或使用多路复用器需开启鼠标转发；键盘 `/purge on|off` 始终可用

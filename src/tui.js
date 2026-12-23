@@ -27,6 +27,14 @@ const ERROR_KEYS = {
 
 const COPY = {
   zh: {
+    "badge.on": "Purge ON · 本项目",
+    "badge.onGlobal": "Purge ON · 全局",
+    "badge.off": "Purge OFF",
+    "badge.excluded": "Purge 已排除",
+    "badge.unmatched": "Purge 未命中",
+    "badge.unready": "Purge 未就绪",
+    "badge.error": "Purge 异常",
+    "action.toggle": "切换",
     "toast.on.title": "Purge 已开启",
     "toast.on.body": "命中 {{model}}",
     "toast.onPending.body": "已开启；尚未收到模型信息，下一条请求将按策略匹配",
@@ -57,6 +65,14 @@ const COPY = {
     "error.E_INTERNAL": "内部错误",
   },
   en: {
+    "badge.on": "Purge ON · project",
+    "badge.onGlobal": "Purge ON · global",
+    "badge.off": "Purge OFF",
+    "badge.excluded": "Purge excluded",
+    "badge.unmatched": "Purge unmatched",
+    "badge.unready": "Purge not ready",
+    "badge.error": "Purge error",
+    "action.toggle": "Toggle",
     "toast.on.title": "Purge enabled",
     "toast.on.body": "Matched {{model}}",
     "toast.onPending.body": "Enabled; no model seen yet. The next request will be matched against policy",
@@ -109,6 +125,19 @@ export function translateTui(locale, key, vars = {}) {
     text = text.replaceAll(`{{${name}}}`, String(value))
   }
   return text
+}
+
+export function badgeForState(locale, state) {
+  let key
+  let tone
+  if (!state?.live) [key, tone] = ["badge.error", "error"]
+  else if (state.excluded) [key, tone] = ["badge.excluded", "off"]
+  else if (!state.enabled) [key, tone] = ["badge.off", "off"]
+  else if (!state.ready) [key, tone] = ["badge.unready", "warn"]
+  else if (state.model && !state.matched) [key, tone] = ["badge.unmatched", "warn"]
+  else if (state.source === "project") [key, tone] = ["badge.on", "on"]
+  else [key, tone] = ["badge.onGlobal", "on"]
+  return { label: translateTui(locale, key), tone, key }
 }
 
 export function toastSpecForEvent(locale, data) {

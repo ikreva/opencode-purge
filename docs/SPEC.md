@@ -176,9 +176,21 @@ effective(project) =
 
 ## 14. CLI/TUI 插件部分
 
-- `package.json` 导出 `"./tui": "./src/tui.js"`；模块默认导出 `{ id: "opencode-purge-tui", setup(context) }`
-- 通过 `context.client.rpc(PurgeRpc)` 订阅 `status` 事件，使用 `context.ui.toast.show` 显示原生 TUI Toast
-- 变体映射：`enabled`（无模型→`info` / 未命中→`warning` / 命中→`success`）、`disabled/excluded/status`→`info`、
-  `included/models`→`success`、`error`→`error`；`duration = 4000`（毫秒）
-- 事件按 `location.directory` 过滤；缺失宿主 API 或 Toast 异常时静默降级；`setup` 返回清理函数用于取消订阅
-- 不注册 `/purge` 命令、不直接读写 Server 状态，仅做通知
+- `package.json` 导出 `"./tui": "./src/tui.tsx"`（宿主用 OpenTUI Solid 转换 TSX）；默认导出
+  `{ id: "opencode-purge-tui", setup(context) }`。纯逻辑在 `src/tui.js`（`badgeForState` / `toastSpecForEvent` /
+  `sameLocation` / `translateTui` / `resolveLocale`）。
+- 常驻徽标：`context.ui.slot({ append: "sidebar.footer", render })`；`render` 为同步 Solid 组件，
+  读取 `createSignal` 状态。文案/颜色映射与 Desktop `badgeState` 一致：
+  `badge.error`(error) → `badge.excluded`(muted) → `badge.off`(muted) → `badge.unready`(warning) →
+  `badge.unmatched`(warning，仅 `model` 非空且 `!matched`) → `badge.on`(success，source=project) /
+  `badge.onGlobal`(success)；尾部显示本地化 `action.toggle` 提示。
+- 鼠标点击：整块 `<box onMouseUp={...}>` 调用 `rpc.toggle(input, options)`；`input` 携带当前 `sessionID`（若有），
+  `options.location.directory` 取 `context.location.directory`。成功后 `apply(out)` 并显示与 Desktop 同语义的 Toast；
+  调用前设置 2500ms 事件 Toast 抑制窗口；`busy` 防连点；失败显示 `Purge 出错`。
+- 状态刷新：setup 尝试 `rpc.status(...)`；订阅 `rpc.events.on("status", ...)` 与 `context.data.on("server.connected", ...)`；
+  事件和 Toast 按 `location.directory` 过滤（大小写/斜杠归一化）；`inflight` 保护过期响应；RPC 失败 `live=false`。
+- Toast 变体：`enabled`（无模型→`info` / 未命中→`warning` / 命中→`success`）、`disabled/excluded/status`→`info`、
+  `included/models`→`success`、`error`→`error`；`duration = 4000`（毫秒）。
+- 容错：缺失 `context.client.rpc` / `context.ui.slot` / `context.ui.toast` 或渲染/Toast 异常时静默降级；
+  `setup` 返回清理函数释放 slot 与监听。
+- 不注册 `/purge` 命令、不直接读写 Server 状态，所有状态变更经 Server RPC。

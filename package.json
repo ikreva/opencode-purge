@@ -1,6 +1,6 @@
 {
   "name": "opencode-purge",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "description": "OpenCode V2 prompt-injection plugin: per-model scope, project-scoped toggle, zero runtime dependencies, native Desktop feedback",
   "license": "MIT",
@@ -26,7 +26,7 @@
   "exports": {
     ".": "./src/index.js",
     "./rpc": "./src/rpc.js",
-    "./tui": "./src/tui.js",
+    "./tui": "./src/tui.tsx",
     "./gui-experimental": "./gui/plugin.toml"
   },
   "files": [

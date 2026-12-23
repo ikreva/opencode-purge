@@ -1,6 +1,6 @@
 # opencode-purge TODO
 
-> 状态：2026-12-23 · v0.9.0（含 TUI）· 步骤 1–3 已完成 · 48 项测试通过 · `verify-package` OK
+> 状态：2026-12-23 · v0.10.0（TUI 徽标+点击）· 步骤 1–3 已完成 · 49 项测试通过 · `verify-package` OK
 > 提示词：`ready=true` · `UPSTREAM_VERSION=1.8.22` · 全量 35,631 / 35,631 字符
 
 ## 约束（已定）
@@ -171,6 +171,12 @@
       `test/tui.test.mjs`（5 项，测试总数 48）。真实 OpenCode CLI TUI v2.6.7 实测：
       插件加载后 TUI plugins=15，交互式输入 `/purge status` → `Purge 状态 / 已关闭 · v0.8.0`，
       `/purge on` → `Purge 已开启 / 已开启；尚未收到模型信息，下一条请求将按策略匹配`
+- [x] TUI 常驻徽标与点击切换（v0.10.0）：`src/tui.tsx` 通过 `context.ui.slot({append:"sidebar.footer"})`
+      渲染状态徽标（OFF/ON/全局/排除/未命中/未就绪/异常 + 主题色），Solid signal 响应式更新；
+      整块绑定 `onMouseUp` → RPC `toggle` → apply + Toast（2500ms 抑制、busy 防连点）。
+      真实 OpenCode TUI v2.6.7：`Show sidebar`（ctrl+x b）后显示 `Purge OFF 切换`；执行 `/purge on`
+      徽标实时变绿为 `Purge ON · 本项目 切换` 并弹 `Purge 已开启` Toast。CUA 无法向 Windows Terminal
+      内容区投递鼠标事件（内置关闭按钮同样不响应），鼠标点击需人工在终端点一次确认；命令兜底可靠
 - [ ] `AddSettingsPage` 设置页
 - [ ] `/purge on --global`
 - [ ] 子会话继承排除

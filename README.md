@@ -18,7 +18,7 @@ OpenCode V2 提示词注入插件：按 `provider/model` 精确接管系统提�
 - `src/config.js`：`ctx.options` + `~/.config/opencode/purge.jsonc`（JSONC）
 - `scripts/sync-from-dsh.mjs` + `scripts/lib/*`：拉取上游、校验哈希、解码提示词、完整打包、重建运行时
 - `gui/plugin.toml` + `gui/init.js` + `gui/locales/*`：侧边栏徽标、切换按钮、Toast、RPC 事件订阅
-- `src/tui.js` + `./tui` 导出：CLI/TUI 原生 Toast 通知（订阅 Server RPC 状态事件，不重复注册命令）
+- `src/tui.tsx` + `src/tui.js` + `./tui` 导出：CLI/TUI 原生 Toast + 右侧栏常驻状态徽标（点击切换）
 - `.github/workflows/ci.yml`、`sync-upstream.yml`：测试与定时同步
 - `test/offline.test.mjs`、`test/sync.test.mjs`、`test/gui.test.mjs`、`test/tui.test.mjs`：离线单测（无网络）
 
@@ -68,8 +68,9 @@ opencode plugin add opencode-purge
 
 默认关闭；开启只影响当前项目。
 
-CLI/TUI 中的 `/purge` 命令反馈通过 `./tui` 部分显示为原生 Toast（右上角，自动中/英文）。TUI 不提供
-常驻徽标或鼠标切换按钮；请用 `/purge on|off|status` 命令控制。
+CLI/TUI 中，`./tui` 部分在右侧栏底部（`sidebar.footer`）显示常驻状态徽标（如 `Purge OFF 切换` /
+`Purge ON · 本项目 切换`），点击徽标即可切换当前项目开关；`/purge` 命令与状态变更同时显示右上角原生
+Toast（自动中/英文）。右侧栏默认隐藏，可在会话中按 `ctrl+x b` 或从命令面板运行 `Show sidebar` 显示。
 
 ## 配置
 

@@ -2,6 +2,23 @@
 
 本项目的版本号独立于上游提示词版本；上游快照记录在 `upstream-manifest.json`。
 
+## [0.10.0] - 2026-12-23
+
+### Added
+
+- TUI 常驻状态徽标：`./tui` 入口升级为 TSX（`src/tui.tsx`，由宿主 OpenTUI Solid 运行时转换），
+  通过 `context.ui.slot({ append: "sidebar.footer", render })` 注册到右侧栏底部。
+- 徽标状态与 Desktop 对齐：`Purge OFF`、`Purge ON · 本项目`、`Purge ON · 全局`、`Purge 已排除`、
+  `Purge 未命中`、`Purge 未就绪`、`Purge 异常`；按状态使用主题 success/warning/error/muted 颜色。
+- TUI 鼠标点击切换：整块徽标绑定 `onMouseUp`，调用 `context.client.rpc(PurgeRpc).toggle(...)`，
+  成功后更新徽标并显示语义 Toast；2500ms 抑制窗口避免 RPC 事件与本地 Toast 重复；`busy` 防连点。
+- TUI 状态刷新：启动拉取 `status`；订阅 RPC `status` 事件与 `data.on("server.connected")` 重连刷新；
+  传入当前 `sessionID` 以反映 `excluded` / `model` / `matched`；按 `location.directory` 过滤事件。
+- `badgeForState()` 统一纯逻辑与单元测试（TUI 测试 6 项；`npm test` 共 49 项）。
+- 真实 OpenCode CLI TUI `v2.6.7` 实测：隐藏的右侧栏通过「Show sidebar / ctrl+x b」显示后，
+  footer 出现 `Purge OFF 切换`；执行 `/purge on` 徽标实时变绿为 `Purge ON · 本项目 切换` 并弹出
+  `Purge 已开启` 原生 Toast。
+
 ## [0.9.0] - 2026-12-23
 
 ### Added
@@ -39,3 +56,4 @@
 
 [0.8.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.8.0
 [0.9.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.9.0
+[0.10.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.10.0

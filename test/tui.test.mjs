@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import tuiPlugin, {
+  badgeForState,
   createTuiPlugin,
   resolveLocale,
   sameLocation,
@@ -59,6 +60,27 @@ test("tui: module shape matches the V2 TUI plugin contract", () => {
   assert.ok(["zh", "en"].includes(resolveLocale("auto")))
   assert.equal(translateTui("zh", "toast.on.body", { model: "agent-plan/demo" }), "命中 agent-plan/demo")
   assert.equal(translateTui("en", "toast.models.body", { policy: "all" }), "Current policy: all")
+})
+
+test("tui: badgeForState mirrors Desktop badge states", () => {
+  const base = { enabled: false, source: "default", excluded: false, matched: false, ready: true, model: "", live: true }
+  assert.deepEqual(badgeForState("zh", { ...base, live: false }), { label: "Purge 异常", tone: "error", key: "badge.error" })
+  assert.equal(badgeForState("zh", { ...base, excluded: true }).label, "Purge 已排除")
+  assert.equal(badgeForState("en", base).label, "Purge OFF")
+  assert.equal(badgeForState("zh", { ...base, enabled: true }).label, "Purge ON · 全局")
+  assert.equal(badgeForState("zh", { ...base, enabled: true, source: "project" }).label, "Purge ON · 本项目")
+  assert.equal(badgeForState("zh", { ...base, enabled: true, source: "project", ready: false }).label, "Purge 未就绪")
+  const unmatched = badgeForState("zh", {
+    ...base,
+    enabled: true,
+    source: "project",
+    model: "deepseek/deepseek-chat",
+    matched: false,
+  })
+  assert.equal(unmatched.label, "Purge 未命中")
+  assert.equal(unmatched.tone, "warn")
+  const on = badgeForState("zh", { ...base, enabled: true, source: "project", model: "m/n", matched: true })
+  assert.equal(on.tone, "on")
 })
 
 test("tui: setup subscribes to the server RPC status event via context.client.rpc", async () => {

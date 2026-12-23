@@ -83,18 +83,23 @@ OpenCode Desktop 首次加载或更新 GUI 文件后会弹出：
 
 ## CLI / TUI 加载
 
-包同时导出 `./tui`（`src/tui.js`）。OpenCode CLI 的交互式 TUI 会与 Server 插件一起加载它，无需额外批准：
+包同时导出 `./tui`（`src/tui.tsx`，共享逻辑在 `src/tui.js`）。OpenCode CLI 的交互式 TUI 会与 Server 插件
+一起加载它，无需额外批准：
 
 ```text
 opencode
 ```
 
-在 TUI 中输入 `/purge status`、`/purge on`、`/purge off`、`/purge models ...` 等命令，Server 插件发布
-RPC 状态事件，TUI 部分用 `context.ui.toast.show` 在右上角显示原生 Toast（按系统 locale 自动中文/英文）。
+在 TUI 中：
 
-- TUI 部分只做通知，不重复注册 `/purge`，不提供常驻徽标或鼠标切换
-- 事件按当前 `location.directory` 过滤，不会在其他项目弹 Toast
-- 宿主缺少 `context.client.rpc` 或 `context.ui.toast` 时静默降级，不影响 Server 注入
+- 右侧栏底部（`sidebar.footer`）常驻状态徽标：`Purge OFF 切换` / `Purge ON · 本项目 切换` 等
+- **点击徽标**即可调用 Server RPC `toggle` 切换当前项目开关（`onMouseUp`）
+- 输入 `/purge status`、`/purge on`、`/purge off`、`/purge models ...` 等命令时，右上角显示原生 Toast
+- 右侧栏默认可能隐藏：在会话中按 `ctrl+x b`，或在命令面板（`ctrl+p`）执行 `Show sidebar`
+- 外壳通过 `context.ui.slot({ append: "sidebar.footer" })` 注册；状态用 Solid signal 响应式更新，
+  启动拉取 `status`，并订阅 RPC `status` 事件与 `server.connected` 重连刷新
+- TUI 部分不重复注册 `/purge`；事件与状态按当前 `location.directory` / `sessionID` 区分
+- 宿主缺少 `context.client.rpc`、`context.ui.slot` 或 Toast API 时静默降级，不影响 Server 注入
 
 ## 验证安装
 
