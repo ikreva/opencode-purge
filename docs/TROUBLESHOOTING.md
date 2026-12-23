@@ -31,7 +31,8 @@ CLI 启动后台服务并异步加载插件时存在竞态，第一次列表可�
 
 1. 在 Desktop 弹出的「启用插件“OpenCode Purge”？/ `server-rpc`」批准框点击 **启用**
 2. 或到 `Settings > Extensions > Plugins` 点击 **重新加载**
-3. 确认左下角显示 `Purge OFF` 与 `切换`，点击后变蓝为 `Purge ON · 本项目`
+3. 确认左下角显示 `Purge OFF`、`切换` 与 `设置`；点击 `切换` 后变蓝为 `Purge ON · 本项目`，
+   点击 `设置` 打开 Purge 设置页
 
 Desktop 按 GUI 文件哈希批准；每次修改 `gui/` 下文件后需要重新批准。
 
@@ -126,7 +127,11 @@ Desktop `Settings > Extensions > Plugins` 或服务 `/api/plugin` 验证。这�
 - 在交互式 TUI 中先执行 `/purge status`；正常应在右上角出现 `Purge 状态` Toast
 - 若命令状态变化生效但没有 Toast：检查 `src/tui.js` 是否被宿主加载（日志中的 TUI plugin reconciliation
   计数应包含外部插件）、当前事件 `location.directory` 是否与当前项目一致
-- 0.10.0+ 在右侧栏底部还有常驻徽标；**右侧栏默认可能是隐藏的**：在会话中按 `ctrl+x b` 或命令面板
-  （`ctrl+p`）运行 `Show sidebar`，底部应显示 `Purge OFF 切换` / `Purge ON · 本项目 切换`
-- 点击徽标无反应时：先确认终端支持鼠标（Windows Terminal / 常见现代终端）；点击整块徽标区域，
-  若终端拦截鼠标或使用多路复用器需开启鼠标转发；键盘 `/purge on|off` 始终可用
+- 0.11.0+ 在右侧栏底部有 `⚙ Purge OFF` / `⚙ Purge ON · 本项目` 入口；**右侧栏默认可能是隐藏的**：
+  在会话中按 `ctrl+x b` 或命令面板（`ctrl+p`）运行 `Show sidebar`
+- 点击 `⚙` 入口应打开右侧 Purge 设置面板（替换 Context/Getting started 面板，再次点击可关闭）；
+  也可直接用键盘输入 `/purge-settings` 或在命令面板选择 `Purge 设置`
+- 设置面板显示六组：总览、通用、当前会话、模型策略、提示词层、诊断；按钮操作（如关闭 boost 层）
+  成功后会更新状态/Toast，并与 `/purge` 命令共用同一项目状态
+- 若点击入口/面板按钮无反应：确认终端支持鼠标上报（Windows Terminal / 常见现代终端），
+  多路复用器需开启鼠标转发；`/purge on|off|exclude|include|models ...` 始终可用

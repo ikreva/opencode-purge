@@ -56,10 +56,15 @@ OpenCode 会话内可直接输入 `/purge` 命令。命令优先注册为 `purge
 ## 事件与反馈
 
 - 每次命令执行后发布 RPC 事件 `rpc.opencode-purge.status`，Action 包括：
-  `enabled`、`disabled`、`excluded`、`included`、`models`、`status`、`error`
+  `enabled`、`disabled`、`excluded`、`included`、`models`、`layers`、`status`、`error`
 - Desktop 根据事件里的语义字段本地化 Toast，不依赖服务端文案
 - CLI/TUI 由 `./tui` 插件部分订阅同一 RPC 事件并用 `context.ui.toast.show` 显示原生 Toast；
-  右侧栏底部还显示常驻状态徽标，**点击徽标即可切换当前项目开关**（等价 `/purge on|off`）
+  右侧栏底部显示 `⚙` 状态入口，**点击打开 Purge 设置面板**；`/purge-settings`（或命令面板
+  `Purge 设置`）是键盘入口。Desktop 侧栏 footer 保留 `切换` 快速按钮并新增 `设置` 按钮
+- TUI/Desktop 设置页里可操作：开/关项目、排除/恢复会话、模型策略预设（全部/不命中/恢复默认）、
+  `main`/`boost`/`capability` 提示词层开关与恢复默认；底层调用 Server RPC
+  `setEnabled` / `exclude` / `include` / `setModelPolicy` / `resetModelPolicy` / `setLayers` /
+  `resetLayers`，与 `/purge` 共用同一项目状态。界面说明见 [SETTINGS-PLAN.md](./SETTINGS-PLAN.md)
 - 状态由项目决定：项目显式值优先；未设置时回落到 `defaultEnabled`
 - 所有命令只影响当前项目，不修改原生 system 提示词文件
 

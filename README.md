@@ -13,14 +13,18 @@ OpenCode V2 提示词注入插件：按 `provider/model` 精确接管系统提�
 - `src/index.js`：OpenCode V2 插件入口（`{ id, setup }`，运行时不 import 任何包）
 - `src/injector.js` + `src/native-prompt.js`：`context` 钩子注入与原生 system 段过滤
 - `src/commands.js`：`/purge on|off|status|exclude|include|models|help`
-- `src/rpc.js`：RPC 契约（`status` / `toggle` / `setEnabled` / `exclude` / `include`，事件 `status`）
+- `src/rpc.js`：RPC 契约（`status` / `toggle` / `setEnabled` / `exclude` / `include` /
+  `setModelPolicy` / `resetModelPolicy` / `setLayers` / `resetLayers`，事件 `status`）
 - `src/state.js`：项目作用域状态（`ctx.storage` 优先，文件兜底，原子写）
 - `src/config.js`：`ctx.options` + `~/.config/opencode/purge.jsonc`（JSONC）
 - `scripts/sync-from-dsh.mjs` + `scripts/lib/*`：拉取上游、校验哈希、解码提示词、完整打包、重建运行时
-- `gui/plugin.toml` + `gui/init.js` + `gui/locales/*`：侧边栏徽标、切换按钮、Toast、RPC 事件订阅
-- `src/tui.tsx` + `src/tui.js` + `./tui` 导出：CLI/TUI 原生 Toast + 右侧栏常驻状态徽标（点击切换）
+- `gui/plugin.toml` + `gui/init.js` + `gui/locales/*`：Desktop 侧边栏徽标/切换/设置入口、
+  `AddSettingsPage` 设置页、Toast、RPC 事件订阅
+- `src/tui.tsx` + `src/tui.js` + `src/settings-core.js`（Desktop 用自动生成的 `gui/settings-core.js` CJS 副本）+ `./tui` 导出：TUI 原生 Toast、
+  右侧栏 `⚙` Purge 入口、设置面板/路由、共享设置核心
 - `.github/workflows/ci.yml`、`sync-upstream.yml`：测试与定时同步
-- `test/offline.test.mjs`、`test/sync.test.mjs`、`test/gui.test.mjs`、`test/tui.test.mjs`：离线单测（无网络）
+- `test/offline.test.mjs`、`test/sync.test.mjs`、`test/gui.test.mjs`、`test/tui.test.mjs`、
+  `test/settings-core.test.mjs`：离线单测（无网络）
 
 > **提示词状态**：同步脚本已成功构建上游固定快照，当前 `ready=true`。上游 tag/commit、提示词字符数、
 > 字节数与 SHA-256 以 [upstream-manifest.json](./upstream-manifest.json) 和
@@ -68,9 +72,17 @@ opencode plugin add opencode-purge
 
 默认关闭；开启只影响当前项目。
 
-CLI/TUI 中，`./tui` 部分在右侧栏底部（`sidebar.footer`）显示常驻状态徽标（如 `Purge OFF 切换` /
-`Purge ON · 本项目 切换`），点击徽标即可切换当前项目开关；`/purge` 命令与状态变更同时显示右上角原生
-Toast（自动中/英文）。右侧栏默认隐藏，可在会话中按 `ctrl+x b` 或从命令面板运行 `Show sidebar` 显示。
+CLI/TUI 中，`./tui` 部分在右侧栏底部（`sidebar.footer`）显示 `⚙ Purge OFF` / `⚙ Purge ON · 本项目`
+常驻状态入口，点击即可打开 Purge 设置面板；也可输入 `/purge-settings`（或在命令面板选择 Purge 设置）。
+右侧栏默认隐藏，可在会话中按 `ctrl+x b` 或从命令面板运行 `Show sidebar` 显示。`/purge` 命令与状态变更
+同时显示右上角原生 Toast（自动中/英文）。
+
+Desktop 侧边栏底部保留 `Purge OFF` 徽标与 `切换` 快速按钮，并新增带滑杆图标的 `设置` 按钮；点击后打开
+`Settings > Purge 设置` 页面。TUI 与 Desktop 共用 `src/settings-core.js` 的设置模型、动作协议、状态 RPC
+和同一份中英文文案：可查看总览/诊断，开启或关闭当前项目、排除/恢复当前会话、切换模型策略预设
+（全部/不命中/恢复默认）、分别开关 `main`/`boost`/`capability` 提示词层并恢复默认。
+
+详情见 [统一设置中心计划](./docs/SETTINGS-PLAN.md)。
 
 ## 配置
 

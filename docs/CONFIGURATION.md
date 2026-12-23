@@ -23,6 +23,9 @@
 | `layers.boost` | boolean | `true` | 是否注入 `boost` 提示词段 |
 | `layers.capability` | boolean | `true` | 是否注入 `capability` 提示词段 |
 | `modelPolicy` | string / array / object | `all` | 模型匹配策略，详见 [MODELS.md](./MODELS.md) |
+
+`layers` 是配置默认值；TUI/Desktop 设置页的「提示词层」开关会写入当前项目的覆盖（`project.layers`），
+有效层 = 配置层 + 项目覆盖，无需编辑 `purge.jsonc`。`恢复配置默认层` 会清除项目覆盖并回落到这里的配置。
 | `excludeSessions` | string[] | `[]` | 排除的会话 ID 列表（命令 `/purge exclude/include` 写入项目状态，不写此配置） |
 | `agents` | string[] | `[]` | agent 白名单；空数组表示所有 agent 都允许 |
 | `debug` | boolean | `false` | 预留开关；当前日志行为不依赖此值 |
@@ -88,4 +91,3 @@ JSON Schema 见 [schema/purge.schema.json](../schema/purge.schema.json)。
 
 `status.diagnostics.lastAttempt.reason` 会记录 `injected`、`disabled`、`excluded`、`not_selected`、
 `agent_not_selected`、`prompt_unbuilt` 等判定结果，可用于排查配置是否生效。
-

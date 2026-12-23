@@ -1,8 +1,8 @@
 {
   "name": "opencode-purge",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "type": "module",
-  "description": "OpenCode V2 prompt-injection plugin: per-model scope, project-scoped toggle, zero runtime dependencies, native Desktop feedback",
+  "description": "OpenCode V2 prompt-injection plugin: per-model scope, project-scoped toggle, zero runtime dependencies, unified TUI/Desktop settings",
   "license": "MIT",
   "author": "ikreva",
   "keywords": [
@@ -53,7 +53,8 @@
   ],
   "scripts": {
     "build:prompt": "node scripts/build-default-prompt.mjs",
-    "test": "node --test test/offline.test.mjs test/sync.test.mjs test/gui.test.mjs test/tui.test.mjs",
+    "build:settings-core": "node scripts/build-settings-core.mjs",
+    "test": "node --test test/offline.test.mjs test/sync.test.mjs test/gui.test.mjs test/tui.test.mjs test/settings-core.test.mjs",
     "verify:package": "node scripts/verify-package.mjs"
   }
 }

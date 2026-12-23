@@ -5,6 +5,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { fileURLToPath } from "node:url"
 import { ERRORS } from "../src/copy.js"
+import settingsCore from "../src/settings-core.js"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const readText = (rel) => fs.readFileSync(path.join(root, rel), "utf8")
@@ -16,6 +17,8 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false, startTime } = {
   const toasts = []
   const rpcCalls = []
   const slots = []
+  const pages = []
+  const openedSettings = []
   const events = { on: [], connected: [] }
 
   let snapshot = {
@@ -34,7 +37,7 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false, startTime } = {
     config: { valid: true, warnings: [] },
     state: { backend: "storage", degraded: false, warnings: [] },
     hooks: { context: "ok", "http.request": "disabled" },
-    diagnostics: { lastError: null },
+    diagnostics: { lastError: null, lastAttempt: null, native: null },
   }
 
   const Server = {
@@ -51,6 +54,43 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false, startTime } = {
             data: { action: snapshot.enabled ? "enabled" : "disabled", ...snapshot },
           })
         }
+        return { ok: true, status: 200, json: envelope(snapshot) }
+      }
+      if (method === "setEnabled") {
+        snapshot = { ...snapshot, enabled: input?.enabled === true, source: "project" }
+        return { ok: true, status: 200, json: envelope(snapshot) }
+      }
+      if (method === "exclude") {
+        snapshot = { ...snapshot, excluded: true }
+        return { ok: true, status: 200, json: envelope(snapshot) }
+      }
+      if (method === "include") {
+        snapshot = { ...snapshot, excluded: false }
+        return { ok: true, status: 200, json: envelope(snapshot) }
+      }
+      if (method === "setModelPolicy") {
+        const include = input?.include ?? []
+        const exclude = input?.exclude ?? []
+        const policy =
+          include.length === 0
+            ? "none"
+            : include.length === 1 && include[0] === "*" && exclude.length === 0
+              ? "all"
+              : `include=${include.join(",")}${exclude.length ? ` exclude=${exclude.join(",")}` : ""}`
+        snapshot = { ...snapshot, policy }
+        return { ok: true, status: 200, json: envelope(snapshot) }
+      }
+      if (method === "resetModelPolicy") {
+        snapshot = { ...snapshot, policy: "all" }
+        return { ok: true, status: 200, json: envelope(snapshot) }
+      }
+      if (method === "setLayers") {
+        const { sessionID: _sessionID, ...patch } = input ?? {}
+        snapshot = { ...snapshot, layers: { ...snapshot.layers, ...patch } }
+        return { ok: true, status: 200, json: envelope(snapshot) }
+      }
+      if (method === "resetLayers") {
+        snapshot = { ...snapshot, layers: { main: true, boost: true, capability: true } }
         return { ok: true, status: 200, json: envelope(snapshot) }
       }
       return { ok: false, status: 404, error: "unknown method" }
@@ -89,7 +129,7 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false, startTime } = {
 
   const ctx = {
     GetService(name) {
-      return { Server, Toast, I18n }[name]
+      return { Server, Toast, I18n, Layout: { OpenSettings: (id) => openedSettings.push(id) } }[name]
     },
     CreateSignal() {
       return { Fire() {}, Version() { return 0 } }
@@ -98,12 +138,20 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false, startTime } = {
       slots.push(spec)
       return { dispose() {} }
     },
+    AddSettingsPage(spec) {
+      pages.push(spec)
+      return { dispose() {} }
+    },
   }
 
   const ui = {
     frame: (props, children) => ({ type: "frame", props, children }),
     badge: (props) => ({ type: "badge", props }),
     button: (props) => ({ type: "button", props }),
+    text: (value, style) => ({ type: "text", props: { value, style } }),
+    col: (props, children) => ({ type: "col", props, children }),
+    settingsList: (props, children) => ({ type: "settingsList", props, children }),
+    settingsRow: (props, control) => ({ type: "settingsRow", props, control }),
   }
 
   const module = { exports: {} }
@@ -115,6 +163,7 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false, startTime } = {
     require(id) {
       if (id === "@opencode/plugin") return { defineWindow: (fn) => fn }
       if (id === "@opencode/ui") return ui
+      if (id === "./settings-core.js") return settingsCore
       throw new Error(`unexpected require: ${id}`)
     },
     Date: SandboxDate,
@@ -132,6 +181,8 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false, startTime } = {
     rpcCalls,
     events,
     clock,
+    pages,
+    openedSettings,
     setSnapshot(next) {
       snapshot = { ...snapshot, ...next }
     },
@@ -143,6 +194,16 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function findChild(tree, type) {
   return tree.children.find((child) => child.type === type)
+}
+
+function findSettingRow(tree, id) {
+  if (!tree || typeof tree !== "object") return null
+  if (tree.type === "settingsRow" && tree.props?.id === id) return tree
+  for (const child of [...(tree.children ?? []), tree.control].filter(Boolean)) {
+    const found = findSettingRow(child, id)
+    if (found) return found
+  }
+  return null
 }
 
 test("gui: plugin.toml manifest and package exports", () => {
@@ -320,6 +381,59 @@ test("gui: view.Memo version key changes when model availability changes", async
   assert.notEqual(secondVersion, firstVersion)
   assert.ok(secondVersion.includes("deepseek/deepseek-chat"))
   assert.equal(findChild(tree, "badge").props.text, "Purge 未命中")
+})
+
+test("gui: footer settings button opens the Purge settings page", async () => {
+  const gui = loadGui("zh")
+  const slot = gui.slots[0]
+  const props = { directory: "D:/proj", server: "local" }
+  slot.render(view, props)
+  await tick()
+  const tree = slot.render(view, props)
+  const settingsButton = tree.children.find((child) => child.type === "button" && child.props.key === "opencode-purge-settings")
+  assert.ok(settingsButton)
+  assert.equal(settingsButton.props.icon, "sliders")
+  await settingsButton.props.onPress()
+  assert.deepEqual(gui.openedSettings, ["opencode-purge"])
+  assert.equal(gui.pages.length, 1)
+  assert.equal(gui.pages[0].id, "opencode-purge")
+})
+
+test("gui: settings page renders the shared view model and actions call server RPC", async () => {
+  const gui = loadGui("zh")
+  const slot = gui.slots[0]
+  const props = { directory: "D:/proj", server: "local" }
+  slot.render(view, props)
+  await tick()
+  const page = gui.pages[0]
+  let tree = page.render(view, {})
+  assert.equal(tree.type, "col")
+  assert.equal(findSettingRow(tree, "opencode-purge-overview-state").control.props.value, "Purge OFF")
+  assert.equal(findSettingRow(tree, "opencode-purge-action-session-toggle").control.props.disabled, true)
+
+  await findSettingRow(tree, "opencode-purge-action-toggle-enabled").control.props.onPress()
+  await tick()
+  assert.ok(gui.rpcCalls.some((call) => call.method === "setEnabled" && call.input.enabled === true))
+  tree = page.render(view, {})
+  assert.equal(findSettingRow(tree, "opencode-purge-overview-state").control.props.value, "Purge ON · 本项目")
+
+  await findSettingRow(tree, "opencode-purge-action-layer-boost").control.props.onPress()
+  await tick()
+  assert.ok(gui.rpcCalls.some((call) => call.method === "setLayers" && call.input.boost === false))
+  tree = page.render(view, {})
+  assert.equal(findSettingRow(tree, "opencode-purge-layers-layer-row-boost").control.props.value, "已关闭")
+  assert.ok(
+    gui.toasts.some((toast) => toast.title === "提示词层已更新" && toast.description === "当前启用：main, capability"),
+  )
+
+  await findSettingRow(tree, "opencode-purge-action-model-none").control.props.onPress()
+  await tick()
+  assert.ok(
+    gui.rpcCalls.some((call) => call.method === "setModelPolicy" && Array.isArray(call.input.include) && call.input.include.length === 0),
+  )
+  tree = page.render(view, {})
+  assert.equal(findSettingRow(tree, "opencode-purge-models-policy").control.props.value, "none")
+  assert.ok(gui.toasts.some((toast) => toast.title === "模型策略已更新"))
 })
 
 test("gui: server event toasts for the matching directory only", async () => {

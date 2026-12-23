@@ -9,10 +9,12 @@
 
 const plugin = require("@opencode/plugin")
 const ui = require("@opencode/ui")
+const core = require("./settings-core.js")
 
 const RPC_ID = "opencode-purge"
 const EVENT_PREFIX = "rpc.opencode-purge."
 const SUPPRESS_MS = 2500
+const SETTING_VALUE_STYLE = Object.freeze({ size: 13, weight: "regular", lineHeight: 18, color: "text-muted", wrap: true })
 
 // Static map keeps error copy localizable and testable.
 const ERROR_KEYS = {
@@ -33,6 +35,12 @@ module.exports = plugin.defineWindow((ctx) => {
   const Server = ctx.GetService("Server")
   const Toast = ctx.GetService("Toast")
   const I18n = ctx.GetService("I18n")
+  let Layout = null
+  try {
+    Layout = ctx.GetService("Layout")
+  } catch {
+    Layout = null
+  }
   const changed = ctx.CreateSignal()
 
   const state = {
@@ -45,15 +53,20 @@ module.exports = plugin.defineWindow((ctx) => {
     ready: false,
     model: "",
     policy: "all",
+    layers: { main: true, boost: true, capability: true },
+    prompt: { chars: 0, approxTokens: 0, sha256: "", capabilityVersion: "1" },
+    diagnostics: { lastError: null, lastAttempt: null, native: null },
     version: "",
     upstreamVersion: "",
   }
 
   let lastProps = {}
+  let lastSessionID = null
   let directorySet = false
   let lastDirectory
   let inflight = 0
   let suppressToastUntil = 0
+  let settingsBusy = false
 
   const T = (key, vars) => {
     try {
@@ -74,6 +87,22 @@ module.exports = plugin.defineWindow((ctx) => {
     state.ready = json.ready === true
     state.model = String(json.model ?? "")
     state.policy = String(json.policy ?? "all")
+    state.layers = {
+      main: json.layers?.main !== false,
+      boost: json.layers?.boost !== false,
+      capability: json.layers?.capability !== false,
+    }
+    state.prompt = {
+      chars: Number(json.prompt?.chars ?? 0),
+      approxTokens: Number(json.prompt?.approxTokens ?? 0),
+      sha256: String(json.prompt?.sha256 ?? ""),
+      capabilityVersion: String(json.prompt?.capabilityVersion ?? "1"),
+    }
+    state.diagnostics = {
+      lastError: json.diagnostics?.lastError ?? null,
+      lastAttempt: json.diagnostics?.lastAttempt ?? null,
+      native: json.diagnostics?.native ?? null,
+    }
     state.version = String(json.pluginVersion ?? "")
     state.upstreamVersion = String(json.upstreamVersion ?? "")
     changed.Fire()
@@ -99,7 +128,8 @@ module.exports = plugin.defineWindow((ctx) => {
   async function refresh(props) {
     const request = ++inflight
     try {
-      const res = await Server.RpcAsync(RPC_ID, "status", {}, { directory: props?.directory, server: props?.server })
+      const input = lastSessionID ? { sessionID: lastSessionID } : {}
+      const res = await Server.RpcAsync(RPC_ID, "status", input, { directory: props?.directory, server: props?.server })
       if (request !== inflight) return
       const payload = rpcPayload(res)
       if (payload) apply(payload)
@@ -130,6 +160,7 @@ module.exports = plugin.defineWindow((ctx) => {
       policy: data?.policy || "all",
       version: data?.pluginVersion || state.version || "—",
       upstream: data?.upstreamVersion || state.upstreamVersion || "—",
+      layers: core.formatEnabledLayers(data?.layers ?? state.layers),
     }
 
     if (action === "error") {
@@ -163,6 +194,10 @@ module.exports = plugin.defineWindow((ctx) => {
       Toast.Success(T("toast.models.title"), T("toast.models.body", vars))
       return
     }
+    if (action === "layers") {
+      Toast.Success(T("toast.layers.title"), T("toast.layers.body", vars))
+      return
+    }
     Toast.Show({
       title: T("toast.status.title"),
       description: T(state.enabled ? "toast.status.on" : "toast.status.off", vars),
@@ -190,11 +225,112 @@ module.exports = plugin.defineWindow((ctx) => {
     void refresh(lastProps)
   })
 
+  function openSettingsFromFooter() {
+    try {
+      if (Layout && typeof Layout.OpenSettings === "function") {
+        Layout.OpenSettings(core.SETTINGS_PAGE_ID)
+        return
+      }
+    } catch {
+      // fall through to a non-blocking hint
+    }
+    try {
+      Toast.Show({ title: T("settings.title"), description: T("settings.description"), variant: "default", duration: 5 })
+    } catch {
+      // ignore
+    }
+  }
+
+  async function runSettingsAction(actionId) {
+    if (settingsBusy) return
+    const request = core.actionRequest(actionId, state, lastSessionID)
+    if (!request) return
+    settingsBusy = true
+    suppressToastUntil = Date.now() + SUPPRESS_MS
+    try {
+      const res = await Server.RpcAsync(RPC_ID, request.method, request.input, {
+        directory: lastProps?.directory,
+        server: lastProps?.server,
+      })
+      const payload = rpcPayload(res)
+      if (payload) {
+        suppressToastUntil = Date.now() + SUPPRESS_MS
+        apply(payload)
+        toastFor({ ...payload, action: core.settingsToastAction(actionId, payload) })
+      } else {
+        suppressToastUntil = 0
+        Toast.Error(T("toast.error.title"), res?.error || T("toast.error.unknown"))
+      }
+    } catch (error) {
+      suppressToastUntil = 0
+      Toast.Error(T("toast.error.title"), String(error?.message ?? T("toast.error.unknown")))
+    } finally {
+      settingsBusy = false
+    }
+  }
+
+  function renderSettingsPage(view) {
+    const model = core.buildSettingsView(state, { t: T, sessionID: lastSessionID })
+    const sections = model.sections.map((section) => {
+      const rows = []
+      for (const row of section.rows ?? []) {
+        rows.push(
+          ui.settingsRow(
+            { id: `opencode-purge-${section.id}-${row.id}`, title: row.label },
+            ui.text(String(row.value ?? ""), SETTING_VALUE_STYLE),
+          ),
+        )
+      }
+      for (const action of section.actions ?? []) {
+        rows.push(
+          ui.settingsRow(
+            { id: `opencode-purge-action-${action.id}`, title: action.label },
+            ui.button({
+              key: `opencode-purge-action-${action.id}`,
+              text: T("settings.action.run"),
+              size: "small",
+              variant: "neutral",
+              disabled: action.disabled === true || settingsBusy,
+              onPress: view.Handler(async () => {
+                await runSettingsAction(action.id)
+              }),
+            }),
+          ),
+        )
+      }
+      return ui.settingsList({ key: `opencode-purge-section-${section.id}`, title: section.title }, rows)
+    })
+    return ui.col(
+      { key: "opencode-purge-settings-page", w: "full", gap: 16 },
+      sections,
+    )
+  }
+
+  if (typeof ctx.AddSettingsPage === "function") {
+    ctx.AddSettingsPage({
+      id: core.SETTINGS_PAGE_ID,
+      icon: "sliders",
+      title: T("settings.title"),
+      description: T("settings.description"),
+      entries: [
+        {
+          id: "opencode-purge-settings-entry",
+          title: T("settings.title"),
+          description: T("settings.description"),
+          keywords: "purge prompt injection model policy layers settings",
+        },
+      ],
+      render: (view) =>
+        view.Memo("opencode-purge-settings-page", JSON.stringify({ state, lastSessionID }), () => renderSettingsPage(view)),
+    })
+  }
+
   ctx.AddSlot({
     id: "status",
     at: "sidebar.footer",
     render: (view, props) => {
       lastProps = { directory: props?.directory, server: props?.server }
+      if (typeof props?.sessionID === "string" && props.sessionID.length > 0) lastSessionID = props.sessionID
       if (!state.loaded || !directorySet || lastDirectory !== props?.directory) {
         directorySet = true
         lastDirectory = props?.directory
@@ -249,6 +385,16 @@ module.exports = plugin.defineWindow((ctx) => {
                 suppressToastUntil = 0
                 Toast.Error(T("toast.error.title"), res?.error || T("toast.error.unknown"))
               }
+            }),
+          }),
+          ui.button({
+            key: "opencode-purge-settings",
+            text: T("settings.open"),
+            icon: "sliders",
+            size: "small",
+            variant: "neutral",
+            onPress: view.Handler(async () => {
+              openSettingsFromFooter()
             }),
           }),
         ]),

@@ -29,7 +29,19 @@ capabilities = ["server-rpc"]
 | 提示词未构建 | `Purge 未就绪` | `default` |
 | 服务端不可达 | `Purge 异常` | `default` |
 
-右侧按钮「切换」调用 RPC `toggle`。
+右侧按钮：
+
+- 「切换」调用 RPC `toggle`（快速开关）
+- 带滑杆图标的「设置」调用 `Layout.OpenSettings("opencode-purge")`，打开通过
+  `ctx.AddSettingsPage({ id:"opencode-purge", icon:"sliders", ... })` 注册的独立设置页；
+  `Settings` 侧栏也会出现 Purge 入口
+
+设置页由共享 `src/settings-core.js` 的 `buildSettingsView()` 生成（Desktop 沙箱内 require 的是
+`gui/settings-core.js`，由 `npm run build:settings-core` 从 ESM 源生成并测试同步），包含总览、通用、当前会话、
+模型策略、提示词层、诊断六组；动作按钮通过共享 `actionRequest()` 映射到
+`setEnabled` / `exclude` / `include` / `setModelPolicy` / `resetModelPolicy` / `setLayers` /
+`resetLayers`，成功后 `apply` 新快照并显示 Toast。`layers` 事件载荷为有效层开关，Toast 显示当前启用层。
+TUI 使用同一核心与同一套中英文文案（`gui/locales/*.json`），详见 [SETTINGS-PLAN.md](./SETTINGS-PLAN.md)。
 
 ## 数据流
 
@@ -47,8 +59,9 @@ Toast    ◄── 事件语义字段 + locales ◄─────────�
 
 ## 文案
 
-`gui/locales/zh.json`、`gui/locales/en.json`。键集合必须一致；`test/gui.test.mjs` 会检查
-`init.js` 中出现的全部 `badge.*`、`action.*`、`toast.*`、`error.*` 键与 `src/copy.js` 的错误码一一对应。
+`gui/locales/zh.json`、`gui/locales/en.json`。键集合必须一致；Desktop 与 TUI 共用这份文案。
+`test/gui.test.mjs` 会检查 `init.js` 中出现的全部 `badge.*`、`action.*`、`toast.*`、`error.*`
+键与 `src/copy.js` 的错误码一一对应；`settings.*` 键由 `test/settings-core.test.mjs` 覆盖。
 
 ## 调试
 
@@ -58,5 +71,5 @@ opencode-desktop --plugin-index                  # 列出插件与贡献
 opencode-desktop --plugin-hot                    # 保存即热重载
 ```
 
-- `Settings > Extensions > Plugins` 可查看插件、只关闭 GUI、或 Reload。
+- `Settings > Extensions > Plugins` 可查看插件、只关闭 GUI、或 Reload；`Settings` 侧栏有 Purge 设置页。
 - GUI 不可用（仅 CLI/TUI）时，服务端命令与注入不受影响；`/purge` 仍可用，只是没有 Toast 与徽标。

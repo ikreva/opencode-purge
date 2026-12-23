@@ -35,7 +35,7 @@ export function fallbackStatePath(ctx, env = process.env) {
 }
 
 function emptyProject() {
-  return { schemaVersion: STATE_SCHEMA_VERSION, enabled: undefined, excludeSessions: [], modelPolicy: undefined }
+  return { schemaVersion: STATE_SCHEMA_VERSION, enabled: undefined, excludeSessions: [], modelPolicy: undefined, layers: undefined }
 }
 
 function normalizePrompt(prompt) {
@@ -85,6 +85,20 @@ export async function createState(ctx, { prompt = {}, env = process.env, now = D
       next.modelPolicy = normalizePolicy(raw.modelPolicy, warnings, "state.modelPolicy")
       if (warnings.length > 0) stateWarnings.push(...warnings)
     }
+    if (raw.layers !== undefined && raw.layers !== null) {
+      if (typeof raw.layers === "object" && !Array.isArray(raw.layers)) {
+        const layers = {}
+        for (const key of ["main", "boost", "capability"]) {
+          if (typeof raw.layers[key] === "boolean") layers[key] = raw.layers[key]
+          else if (raw.layers[key] !== undefined) {
+            stateWarnings.push(`E_STATE_CORRUPT: layers.${key} is not a boolean, ignored`)
+          }
+        }
+        if (Object.keys(layers).length > 0) next.layers = layers
+      } else {
+        stateWarnings.push("E_STATE_CORRUPT: layers is not an object, ignored")
+      }
+    }
     return next
   }
 
@@ -105,6 +119,7 @@ export async function createState(ctx, { prompt = {}, env = process.env, now = D
       enabled: project.enabled,
       excludeSessions: [...project.excludeSessions],
       modelPolicy: project.modelPolicy ?? undefined,
+      layers: project.layers ?? undefined,
       updatedAt: now(),
     }
     let tmp = null
@@ -145,13 +160,14 @@ export async function createState(ctx, { prompt = {}, env = process.env, now = D
     const eff = effective()
     const info = normalizePrompt(prompt)
     const policy = project.modelPolicy ?? cfg.config.modelPolicy
+    const layers = { ...cfg.config.layers, ...(project.layers ?? {}) }
     return {
       enabled: eff.enabled,
       source: eff.source,
       scope: "project",
       excluded: new Set(project.excludeSessions),
       policy,
-      layers: { ...cfg.config.layers },
+      layers,
       config: cfg.config,
       configWarnings: [...cfg.warnings],
       stateWarnings: [...stateWarnings],
@@ -164,6 +180,7 @@ export async function createState(ctx, { prompt = {}, env = process.env, now = D
         enabled: project.enabled,
         excludeSessions: [...project.excludeSessions],
         modelPolicy: project.modelPolicy,
+        layers: project.layers,
       },
     }
   }
@@ -218,6 +235,24 @@ export async function createState(ctx, { prompt = {}, env = process.env, now = D
     return snapshot()
   }
 
+  async function setLayers(patch) {
+    const next = { ...(project.layers ?? {}) }
+    if (patch && typeof patch === "object") {
+      for (const key of ["main", "boost", "capability"]) {
+        if (typeof patch[key] === "boolean") next[key] = patch[key]
+      }
+    }
+    project.layers = Object.keys(next).length > 0 ? next : undefined
+    await writeProject()
+    return snapshot()
+  }
+
+  async function resetLayers() {
+    project.layers = undefined
+    await writeProject()
+    return snapshot()
+  }
+
   project = await readProject()
 
   return {
@@ -233,6 +268,8 @@ export async function createState(ctx, { prompt = {}, env = process.env, now = D
     include,
     setModelPolicy,
     resetModelPolicy,
+    setLayers,
+    resetLayers,
     effective,
   }
 }

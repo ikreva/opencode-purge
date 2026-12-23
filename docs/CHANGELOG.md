@@ -2,6 +2,49 @@
 
 本项目的版本号独立于上游提示词版本；上游快照记录在 `upstream-manifest.json`。
 
+## [0.11.0] - 2026-12-23
+
+### Added
+
+- 统一设置中心：TUI 与 Desktop 共用 `src/settings-core.js` 的设置 view model、动作 RPC 映射、
+  Toast/徽标逻辑与同一份中英文文案（`gui/locales/{zh,en}.json`）。
+- 设置内容六组：总览（状态/来源/模型/匹配）、通用（开/关项目）、当前会话（正常注入/已排除，
+  可排除/恢复）、模型策略（生效策略，预设全部/不命中/恢复默认）、提示词层（`main`/`boost`/`capability`
+  各自状态与开关、恢复默认层）、诊断（最近判定、原生提示词过滤摘要、最近错误、上游提示词/字符数/插件版本）。
+- TUI（`src/tui.tsx`）：sidebar.footer 改为 `⚙ <实时状态>` 入口，点击打开右侧 `session.panel` 设置面板
+  （已开则关闭）；首页/无 panel 回退 plugin route；新增全局 `/purge-settings` 斜杠命令（命令面板 `Purge 设置`）。
+  面板紧凑布局，适配右侧栏高度；按钮操作走共享 `actionRequest`，`busyAction` 防连点 + 2500ms Toast 抑制。
+- Desktop（`gui/init.js`）：footer 保留 `Purge OFF` 徽标与 `切换`，新增带 `sliders` 图标的 `设置` 按钮；
+  `ctx.AddSettingsPage({ id:"opencode-purge", icon:"sliders", ... })` 在 Settings 侧栏注册独立设置页，
+  由 `ui.col` / `ui.settingsList` / `ui.settingsRow` / `ui.text` / `ui.button` 渲染同一 view model；
+  动作按钮走共享 `actionRequest`，成功后 `apply` 并显示 Toast。
+- 项目状态新增可选 `project.layers` 覆盖（`main`/`boost`/`capability`），有效层 = 配置层 + 项目覆盖；
+  `resetLayers()` 清除覆盖回落配置。旧状态可读，非布尔层值忽略并记 `stateWarnings`。
+- RPC 新增：`setModelPolicy({include,exclude?,sessionID?})`、`resetModelPolicy`、
+  `setLayers({main?,boost?,capability?,sessionID?})`、`resetLayers`；分别发布 `models` / `layers` 事件。
+  所有事件 data 增加 `layers` 有效层快照；TUI/Desktop 的 `layers` Toast 显示当前启用层。
+- 共享文案新增 `settings.*` 与 `toast.layers.title/body`；TUI 不再内嵌第二份 COPY。
+
+### Verified
+
+- `npm test`：59 项通过（新增 `test/settings-core.test.mjs`、RPC/state 新测试、Desktop VM 设置页/动作测试、生成 CJS 同步校验）
+- `npm run verify:package` OK；真实 TUI v2.6.7 隔离实例：插件 reconciliation `plugins=15`，
+  `Show sidebar`（`ctrl+x b`）后 footer 显示 `⚙ Purge OFF`；`/purge on` 后徽标变绿为 `⚙ Purge ON · 本项目`
+  且设置面板同步显示 `当前状态: Purge ON · 本项目`、`作用域来源: 项目设置`、`关闭当前项目`；`/purge-settings`
+  打开右侧设置面板，六组内容与全部动作完整可见；原生 Toast 正常（`Purge 已开启`）。
+- Desktop 真实环境（用户确认启用更新后的本地插件）：`Settings > Extensions > Plugins` 显示
+  `OpenCode Purge 0.11.0 · On`；设置侧栏出现 `Purge 设置`，footer 显示 `Purge ON · 本项目`、`切换`、
+  `设置`（滑杆图标）。设置页完整渲染六组；实测点击 `关闭当前项目` → 页面/footer 变 `Purge OFF`、按钮变
+  `开启当前项目` 并弹出 `Purge 已关闭`，再次点击恢复 `Purge ON · 本项目` 与 `Purge 已开启` Toast；
+  `关闭 boost` → 行变 `已关闭`、Toast `提示词层已更新 / 当前启用：main, capability`，`恢复配置默认层`
+  恢复三层启用；`不匹配任何模型` → 生效策略 `none` + Toast，`恢复配置默认策略` → `all` + Toast。
+  独立 Desktop 设置页不绑定具体会话，当前会话组显示 `未绑定会话` 且排除按钮禁用。
+
+### Compatibility
+
+- v0.10.0 的 TUI footer 点击直接 toggle 行为改为打开设置；Desktop `切换` 快速按钮保留。
+- 自定义模型 glob 文本编辑暂不在设置页范围，继续使用 `/purge models add|remove ...`。
+
 ## [0.10.0] - 2026-12-23
 
 ### Added
@@ -57,3 +100,4 @@
 [0.8.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.8.0
 [0.9.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.9.0
 [0.10.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.10.0
+[0.11.0]: https://github.com/ikreva/opencode-purge/releases/tag/v0.11.0

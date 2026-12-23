@@ -75,9 +75,11 @@ OpenCode Desktop 首次加载或更新 GUI 文件后会弹出：
 
 点击「启用」后：
 
-1. `Settings > Extensions > Plugins` 中应出现 `OpenCode Purge 0.8.0`（状态 On）。
-2. 侧边栏底部应出现 `Purge OFF` 与 `切换` 按钮（默认关闭）。
+1. `Settings > Extensions > Plugins` 中应出现 `OpenCode Purge 0.11.0`（状态 On）。
+2. 侧边栏底部应出现 `Purge OFF` 徽标、`切换` 快速按钮与带滑杆图标的 `设置` 按钮（默认关闭）。
 3. 点击 `切换` 或执行 `/purge on` 后，徽标应变为蓝色的 `Purge ON · 本项目`。
+4. 点击 `设置`（或设置侧栏中的 Purge 页）打开统一设置页：总览、通用开关、当前会话、模型策略、
+   提示词层、诊断六个分组；按钮操作通过 Server RPC 落盘并显示 Toast。
 
 首次批准按文件 SHA-256 记账；每次修改 `gui/` 下文件后 Desktop 会重新要求批准，点击「启用」即加载新 GUI。
 
@@ -92,12 +94,16 @@ opencode
 
 在 TUI 中：
 
-- 右侧栏底部（`sidebar.footer`）常驻状态徽标：`Purge OFF 切换` / `Purge ON · 本项目 切换` 等
-- **点击徽标**即可调用 Server RPC `toggle` 切换当前项目开关（`onMouseUp`）
+- 右侧栏底部（`sidebar.footer`）常驻入口：`⚙ Purge OFF` / `⚙ Purge ON · 本项目` 等
+- **点击入口**即可打开 Purge 设置面板（`session.panel`；首页/无侧栏时回退独立 plugin route）；
+  设置内容与 Desktop 相同，来自共享 `src/settings-core.js`（Desktop 使用自动生成的 `gui/settings-core.js`）
+- 无法点击鼠标时：输入 `/purge-settings`，或按 `ctrl+p` 在命令面板选择 `Purge 设置`；`/purge` 命令维持原样
 - 输入 `/purge status`、`/purge on`、`/purge off`、`/purge models ...` 等命令时，右上角显示原生 Toast
 - 右侧栏默认可能隐藏：在会话中按 `ctrl+x b`，或在命令面板（`ctrl+p`）执行 `Show sidebar`
-- 外壳通过 `context.ui.slot({ append: "sidebar.footer" })` 注册；状态用 Solid signal 响应式更新，
-  启动拉取 `status`，并订阅 RPC `status` 事件与 `server.connected` 重连刷新
+- 设置动作包括：开/关项目、排除/恢复会话、模型策略预设（全部/不命中/恢复默认）、
+  `main`/`boost`/`capability` 层开关与恢复默认；诊断区显示最近判定、原生过滤摘要、最近错误与提示词版本
+- 外壳通过 `sidebar.footer` + `session.panel` + `router.register` + `keymap.layer` 注册；状态用 Solid
+  signal 响应式更新，启动拉取 `status`，并订阅 RPC `status` 事件与 `server.connected` 重连刷新
 - TUI 部分不重复注册 `/purge`；事件与状态按当前 `location.directory` / `sessionID` 区分
 - 宿主缺少 `context.client.rpc`、`context.ui.slot` 或 Toast API 时静默降级，不影响 Server 注入
 

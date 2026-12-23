@@ -388,6 +388,24 @@ test("state: ensureFresh reloads purge.jsonc only after the 500ms window", async
   }
 })
 
+test("state: project layer overrides persist, override config, and reset", async () => {
+  const fake = createFakeCtx({ options: { layers: { main: true, boost: true, capability: true } } })
+  const state = await createState(fake.ctx, { prompt: FIXTURE_PROMPT, env: ENV })
+  await state.setLayers({ boost: false })
+  assert.deepEqual(state.snapshot().layers, { main: true, boost: false, capability: true })
+  assert.deepEqual(state.snapshot().project.layers, { boost: false })
+  const key = `project.${projectHash(fake.ctx)}.state`
+  assert.deepEqual(fake.store.get(key).layers, { boost: false })
+
+  const reloaded = await createState(fake.ctx, { prompt: FIXTURE_PROMPT, env: ENV })
+  assert.deepEqual(reloaded.snapshot().layers, { main: true, boost: false, capability: true })
+  await reloaded.setLayers({ capability: false })
+  assert.deepEqual(reloaded.snapshot().layers, { main: true, boost: false, capability: false })
+  await reloaded.resetLayers()
+  assert.deepEqual(reloaded.snapshot().layers, { main: true, boost: true, capability: true })
+  assert.equal(reloaded.snapshot().project.layers, undefined)
+})
+
 test("rpc: status/toggle/exclude/include/setEnabled and event payloads", async () => {
   const { ctx } = await setup()
   const initial = await callRpc(ctx, "status", {})
@@ -442,9 +460,63 @@ test("rpc: setEnabled and include emit complete semantic events", async () => {
   assert.equal(event.data.source, "project")
 })
 
+test("rpc: model policy and layer setters update state and emit semantic events", async () => {
+  const { ctx } = await setup()
+  const models = await callRpc(ctx, "setModelPolicy", {
+    include: ["deepseek/*"],
+    exclude: ["deepseek/deepseek-reasoner"],
+    sessionID: "ses_cfg",
+  })
+  assert.equal(models.policy, "include=deepseek/* exclude=deepseek/deepseek-reasoner")
+  let event = ctx.rpc.events.at(-1)
+  assert.equal(event.data.action, "models")
+  assert.equal(event.data.policy, "include=deepseek/* exclude=deepseek/deepseek-reasoner")
+  assert.equal(event.data.code, "OK")
+
+  await runCommand(ctx, "on")
+  const allowed = await fireContext(ctx, { model: { providerID: "deepseek", id: "deepseek-chat" } })
+  assert.ok(allowed.system.some((part) => part.text === "MAIN SECTION"))
+  const excludedModel = await fireContext(ctx, { model: { providerID: "deepseek", id: "deepseek-reasoner" } })
+  assert.ok(!excludedModel.system.some((part) => part.text === "MAIN SECTION"))
+
+  const resetModels = await callRpc(ctx, "resetModelPolicy", {})
+  assert.equal(resetModels.policy, "all")
+  event = ctx.rpc.events.at(-1)
+  assert.equal(event.data.action, "models")
+  assert.equal(event.data.policy, "all")
+
+  const layers = await callRpc(ctx, "setLayers", { boost: false, sessionID: "ses_cfg" })
+  assert.deepEqual(layers.layers, { main: true, boost: false, capability: true })
+  event = ctx.rpc.events.at(-1)
+  assert.equal(event.data.action, "layers")
+  assert.equal(event.data.layers.boost, false)
+  const filtered = await fireContext(ctx)
+  const texts = filtered.system.map((part) => part.text)
+  assert.ok(texts.includes("MAIN SECTION"))
+  assert.ok(!texts.includes("BOOST SECTION"))
+  assert.ok(texts.includes("CAPABILITY SECTION"))
+
+  const resetLayers = await callRpc(ctx, "resetLayers", {})
+  assert.deepEqual(resetLayers.layers, { main: true, boost: true, capability: true })
+  event = ctx.rpc.events.at(-1)
+  assert.equal(event.data.action, "layers")
+  const restored = await fireContext(ctx)
+  assert.ok(restored.system.some((part) => part.text === "BOOST SECTION"))
+})
+
 test("rpc: contract shape", () => {
   assert.equal(PurgeRpc.id, "opencode-purge")
-  for (const name of ["status", "toggle", "setEnabled", "exclude", "include"]) {
+  for (const name of [
+    "status",
+    "toggle",
+    "setEnabled",
+    "exclude",
+    "include",
+    "setModelPolicy",
+    "resetModelPolicy",
+    "setLayers",
+    "resetLayers",
+  ]) {
     assert.equal(PurgeRpc.methods[name].input.type, "object")
     assert.equal(PurgeRpc.methods[name].output.type, "object")
   }

@@ -26,6 +26,7 @@ export function buildEventPayload(action, snap, extra = {}) {
     excluded: snap.excluded === true,
     model: snap.model ?? "",
     policy: snap.policy ?? "",
+    layers: snap.layers ? { ...snap.layers } : undefined,
     pluginVersion: snap.pluginVersion ?? "",
     upstreamVersion: snap.upstreamVersion ?? "",
     summary: buildSummary(action, snap, extra),

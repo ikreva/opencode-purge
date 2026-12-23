@@ -52,10 +52,13 @@
 
 `/purge models ...` 修改的是当前项目状态，不是 `purge.jsonc`。
 
+TUI/Desktop 的 Purge 设置页「模型策略」组提供同样的项目级预设：`允许全部模型`（`include=["*"]`）、
+`不匹配任何模型`（`include=[]`）、`恢复配置默认策略`（清除项目覆盖）；分别对应 RPC
+`setModelPolicy` / `resetModelPolicy`，效果与 `/purge models all|none|reset` 等价。自定义 glob 继续用命令编辑。
+
 ## 状态字段
 
 - `status.policy` 是策略的文本描述：`all`、`none`、`include=...`（可带 `exclude=...`）
 - `status.model` 是该会话最近一次观察到的模型键
 - `status.matched` 仅在已知模型且策略命中时为 `true`
 - 实际注入前的 `modelPolicy` 判断在每个 `context` 请求中实时执行；修改策略后下一条请求生效
-

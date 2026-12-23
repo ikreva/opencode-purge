@@ -1,6 +1,6 @@
 # opencode-purge TODO
 
-> 状态：2026-12-23 · v0.10.0（TUI 徽标+点击）· 步骤 1–3 已完成 · 49 项测试通过 · `verify-package` OK
+> 状态：2026-12-23 · v0.11.0（统一设置中心 TUI+Desktop）· 步骤 1–3 已完成 · 59 项测试通过 · `verify-package` OK
 > 提示词：`ready=true` · `UPSTREAM_VERSION=1.8.22` · 全量 35,631 / 35,631 字符
 
 ## 约束（已定）
@@ -177,8 +177,31 @@
       真实 OpenCode TUI v2.6.7：`Show sidebar`（ctrl+x b）后显示 `Purge OFF 切换`；执行 `/purge on`
       徽标实时变绿为 `Purge ON · 本项目 切换` 并弹 `Purge 已开启` Toast。CUA 无法向 Windows Terminal
       内容区投递鼠标事件（内置关闭按钮同样不响应），鼠标点击需人工在终端点一次确认；命令兜底可靠
-- [ ] `AddSettingsPage` 设置页
-- [ ] `/purge on --global`
+- [x] 统一设置中心（v0.11.0，详见 `docs/SETTINGS-PLAN.md`）：
+  - [x] `src/settings-core.js` 共享 ESM 核心，`scripts/build-settings-core.mjs` 生成 `gui/settings-core.js`
+        CJS 副本（Desktop 沙箱只允许 gui/ 内 CJS require），同步校验测试：`buildSettingsView`（6 组 view model）、`actionRequest`、
+        `settingsToastAction`、`formatEnabledLayers`、`badgeForState`/`toastSpecForEvent`/`translate`；
+        TUI 与 Desktop 共用 `gui/locales/{zh,en}.json`，TUI `src/tui.js` 删除重复 COPY
+  - [x] state/RPC/events：项目级 `layers` 覆盖（持久化/重载/重置）；新增 RPC `setModelPolicy` /
+        `resetModelPolicy` / `setLayers` / `resetLayers`；事件 data 增加 `layers`，新增 `layers` Toast
+  - [x] TUI `src/tui.tsx`：footer 改为 `⚙ <badge>` 入口点击打开 `session.panel` 设置面板（已开则关）；
+        注册 plugin route 兜底与全局 `/purge-settings`；设置页包含总览/通用/当前会话/模型策略/提示词层/诊断，
+        动作经 RPC 更新状态/Toast；紧凑布局适配终端高度
+  - [x] Desktop `gui/init.js`：footer 保留 `切换` 并新增 `sliders` 图标 `设置` 按钮 →
+        `Layout.OpenSettings("opencode-purge")`；`ctx.AddSettingsPage({id:"opencode-purge",icon:"sliders"})`
+        用 `ui.settingsList/Row` 渲染同一 view model，动作经同一 `actionRequest` → Server RPC → apply/Toast
+  - [x] 测试：`test/settings-core.test.mjs` 新增；`test/offline.test.mjs` 层覆盖/新 RPC/实际注入验证；
+        `test/gui.test.mjs` Desktop settings page 渲染/动作/Toast；总测试 59 通过
+  - [x] 真实 TUI v2.6.7 隔离实例：`plugins=15`、`ctrl+x b` 后 footer `⚙ Purge OFF`；`/purge on` 后
+        `⚙ Purge ON · 本项目`，`/purge-settings`（命令面板可见 `Purge 设置`）打开右侧面板，六组内容与全部动作
+        完整可见，状态同步显示 `当前状态: Purge ON · 本项目` / `作用域来源: 项目设置` / `关闭当前项目`
+  - [x] Desktop 真实渲染与动作验证（用户三次确认启用并排查宿主沙箱限制：GUI require 仅允许 gui/ 内 CJS .js
+        且不能 require JSON；最终 `src/settings-core.js` ESM 源 → `npm run build:settings-core` 生成内嵌文案的
+        `gui/settings-core.js` CJS，测试校验同步）。实测插件 `0.11.0 · On`，设置侧栏出现滑杆图标 `Purge 设置`，
+        footer `Purge ON · 本项目` + `切换` + `设置`；打开设置页六组完整渲染，执行关闭项目 → OFF/Toast/按钮文字变化，
+        再开启恢复 ON；关闭 boost → 行变已关闭 + Toast `当前启用：main, capability`，恢复默认层复位；
+        模型 `none` → Toast，恢复默认 → `all`。独立设置页无会话绑定，当前会话组显示 `未绑定会话`/按钮禁用
+- [ ] `/purge on --global` 命令（设置页已可切换项目/模型预设/提示词层）
 - [ ] 子会话继承排除
 - [ ] GUI 命令 + `Dialog` 确认
 - [ ] `http.request` 晚期守卫（ADR-7 默认关闭）

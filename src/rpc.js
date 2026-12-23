@@ -71,6 +71,11 @@ const eventSchema = {
     excluded: { type: "boolean" },
     model: { type: "string" },
     policy: { type: "string" },
+    layers: {
+      type: "object",
+      properties: { main: { type: "boolean" }, boost: { type: "boolean" }, capability: { type: "boolean" } },
+      additionalProperties: false,
+    },
     pluginVersion: { type: "string" },
     upstreamVersion: { type: "string" },
     summary: { type: "string" },
@@ -118,6 +123,40 @@ export const PurgeRpc = {
       },
       output: statusOutput,
     },
+    setModelPolicy: {
+      input: {
+        type: "object",
+        properties: {
+          include: { type: "array", items: { type: "string" } },
+          exclude: { type: "array", items: { type: "string" } },
+          sessionID: { type: "string" },
+        },
+        required: ["include"],
+        additionalProperties: false,
+      },
+      output: statusOutput,
+    },
+    resetModelPolicy: {
+      input: emptyInput,
+      output: statusOutput,
+    },
+    setLayers: {
+      input: {
+        type: "object",
+        properties: {
+          main: { type: "boolean" },
+          boost: { type: "boolean" },
+          capability: { type: "boolean" },
+          sessionID: { type: "string" },
+        },
+        additionalProperties: false,
+      },
+      output: statusOutput,
+    },
+    resetLayers: {
+      input: emptyInput,
+      output: statusOutput,
+    },
   },
   events: {
     status: { schema: eventSchema },
@@ -157,6 +196,34 @@ export function createRpcHandlers({ state, status, emit }) {
       await state.include(input.sessionID)
       const snap = status(input.sessionID)
       publish("included", snap, input.sessionID)
+      return snap
+    },
+
+    setModelPolicy: async (input) => {
+      await state.setModelPolicy({ include: input.include ?? [], exclude: input.exclude ?? [] })
+      const snap = status(input?.sessionID)
+      publish("models", snap, input?.sessionID)
+      return snap
+    },
+
+    resetModelPolicy: async (input) => {
+      await state.resetModelPolicy()
+      const snap = status(input?.sessionID)
+      publish("models", snap, input?.sessionID)
+      return snap
+    },
+
+    setLayers: async (input) => {
+      await state.setLayers({ main: input?.main, boost: input?.boost, capability: input?.capability })
+      const snap = status(input?.sessionID)
+      publish("layers", snap, input?.sessionID)
+      return snap
+    },
+
+    resetLayers: async (input) => {
+      await state.resetLayers()
+      const snap = status(input?.sessionID)
+      publish("layers", snap, input?.sessionID)
       return snap
     },
   }

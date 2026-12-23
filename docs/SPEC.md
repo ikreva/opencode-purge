@@ -12,7 +12,7 @@
 
 ```text
 effective(project) =
-  projectState.enabled        // /purge on|off、徽标点击
+  projectState.enabled        // /purge on|off、Desktop 切换按钮、设置页总开关
   ?? options.defaultEnabled   // 全局默认（opencode.jsonc options / purge.jsonc），默认 false
   ?? false
 ```
@@ -22,6 +22,8 @@ effective(project) =
   键 `project.<sha256(projectId) 前 16 位>.state`；否则写 OpenCode state 目录下的 JSON 文件。
 - 不向项目工作区写任何文件。
 - 状态文件损坏时重置为默认并记录 `E_STATE_CORRUPT`；不可写时退化为内存态并记录 `E_STATE_UNWRITABLE`。
+- 项目状态还包含 `excludeSessions`、可选 `modelPolicy` 与可选 `layers`（`main`/`boost`/`capability`
+  布尔覆盖）。有效层为 `{ ...config.layers, ...project.layers }`；非布尔层值忽略并记 `E_STATE_CORRUPT`。
 
 ## 3. 注入判定（优先级从高到低）
 
@@ -153,19 +155,25 @@ effective(project) =
   `capabilities = ["server-rpc"]`（不申请 `network` / `process` / `server-write`）。
 - `gui/init.js` 为 CommonJS（`require("@opencode/plugin")`、`require("@opencode/ui")`，由宿主解析）。
 - 挂载 `ctx.AddSlot({ id: "status", at: "sidebar.footer" })`，`view.Memo` 的版本键包含全部被读状态与
-  `props.directory`；`render` 保持同步。
+  `props.directory` 等；`render` 保持同步。footer 包含徽标、`切换` 按钮与 `sliders` 图标「设置」按钮。
 - 徽标状态：`badge.on`（项目）/ `badge.onGlobal`（全局默认）/ `badge.off` / `badge.excluded` /
   `badge.unmatched`（仅当已知模型且未命中）/ `badge.unready`（提示词未构建）/ `badge.error`（离线）。
 - 数据来源：`Server.RpcAsync("opencode-purge", "status", {}, { directory, server })`；
-  点击切换调用 `toggle`；`Server.OnEvent("rpc.opencode-purge.", { allServers: true })` 触发刷新与 Toast，
+  `toggle` 按钮调用 `toggle`；`设置` 按钮调用 `Layout.OpenSettings("opencode-purge")`；
+  `Server.OnEvent("rpc.opencode-purge.", { allServers: true })` 触发刷新与 Toast，
   仅对 `location.directory` 与当前窗口一致的目录弹 Toast；`Server.Connected` 重连后刷新。
 - `Server.RpcAsync` 的 `json` 是原始 HTTP 响应体：真实返回 `{ output: { ...status } }`，GUI 统一解包
   `json.output`（同时兼容未包装对象）。
 - 点击切换时在 `SUPPRESS_MS` 内抑制事件 Toast，避免与按钮自身 Toast 重复。
 - Toast 映射：成功 `Toast.Success`；中性 `Toast.Show({ variant: "default", duration: 5 })`；
   错误 `Toast.Error`（`ERROR_KEYS` 将错误码映射到本地化文案）。
+- 设置页：`ctx.AddSettingsPage({ id:"opencode-purge", icon:"sliders", title, description, entries, render })`；
+  `render(view)` 使用 `view.Memo("opencode-purge-settings-page", key, ...)` 并在 `ui.col` 中渲染 6 个
+  `ui.settingsList`。内容来自共享 `buildSettingsView(state,{t:T,sessionID:lastSessionID})`；
+  动作按钮 `onPress` 经共享 `actionRequest` 调 RPC，成功后 `apply` 并 `toastFor({action: settingsToastAction(...)})`。
+  `state` 快照字段增加 `layers/prompt/diagnostics`；`apply` 同步更新。
 - 文案：`gui/locales/zh.json`、`gui/locales/en.json`，键集合必须一致，且覆盖 `init.js` 中出现的
-  全部 `badge.*` / `action.*` / `toast.*` / `error.*` 键。
+  全部 `badge.*` / `action.*` / `toast.*` / `error.*` / `settings.*` 键；TUI 与 Desktop 共用这份文件。
 - 首次启用由 Desktop 弹窗批准（按文件 SHA-256 记账，发版后重新询问）。
 
 ## 13. 兼容性
@@ -177,20 +185,39 @@ effective(project) =
 ## 14. CLI/TUI 插件部分
 
 - `package.json` 导出 `"./tui": "./src/tui.tsx"`（宿主用 OpenTUI Solid 转换 TSX）；默认导出
-  `{ id: "opencode-purge-tui", setup(context) }`。纯逻辑在 `src/tui.js`（`badgeForState` / `toastSpecForEvent` /
-  `sameLocation` / `translateTui` / `resolveLocale`）。
-- 常驻徽标：`context.ui.slot({ append: "sidebar.footer", render })`；`render` 为同步 Solid 组件，
-  读取 `createSignal` 状态。文案/颜色映射与 Desktop `badgeState` 一致：
+  `{ id: "opencode-purge-tui", setup(context) }`。共享纯逻辑在 `src/settings-core.js`（ESM；提供
+  `translate` / `badgeForState` / `toastSpecForEvent` / `sameLocation` / `formatEnabledLayers` /
+  `buildSettingsView` / `actionRequest` / `settingsToastAction`）；`src/tui.js` 兼容导出并保留 toast-only fallback。
+- 常驻入口：`context.ui.slot({ append: "sidebar.footer", render })`；`render` 为同步 Solid 组件，
+  读取 `createSignal` 状态，渲染 `⚙ <badge>`。文案/颜色映射与 Desktop `badgeState` 一致：
   `badge.error`(error) → `badge.excluded`(muted) → `badge.off`(muted) → `badge.unready`(warning) →
   `badge.unmatched`(warning，仅 `model` 非空且 `!matched`) → `badge.on`(success，source=project) /
-  `badge.onGlobal`(success)；尾部显示本地化 `action.toggle` 提示。
-- 鼠标点击：整块 `<box onMouseUp={...}>` 调用 `rpc.toggle(input, options)`；`input` 携带当前 `sessionID`（若有），
-  `options.location.directory` 取 `context.location.directory`。成功后 `apply(out)` 并显示与 Desktop 同语义的 Toast；
-  调用前设置 2500ms 事件 Toast 抑制窗口；`busy` 防连点；失败显示 `Purge 出错`。
+  `badge.onGlobal`(success)。
+- 入口点击：`onMouseUp` 调用 `openSettings()`；会话中 `context.ui.panel.open("opencode-purge-settings",
+  {presentation:"panel"})`，已开则关闭；无 panel 时 `router.navigate({type:"plugin",name,data:{sessionID,returnRoute}})`。
+  `session.panel` slot 只在 `props.name === "opencode-purge-settings"` 时渲染；`router.register` 提供独立路由兜底；
+  `slot("app")` + `keymap.layer` 注册全局命令 `/purge-settings`（命令面板 `Purge 设置`）。`/purge` 命令不在此注册、保持原样。
+- 设置面板：`buildSettingsView(state(), {t: translateTui(locale), sessionID})` → 六组（overview/general/session/
+  models/layers/diagnostics）；按钮 `onMouseUp` 调用 `runSettingsAction(actionId)`，经共享 `actionRequest`
+  得到 `{method,input}` 与 `rpcOptions()`，成功后 `apply(out)` + 本地 Toast；`busyAction` 防连点，2500ms 抑制事件 Toast。
+  面板采用紧凑无空行布局以适配终端右侧栏高度；`/purge on` 等命令事件同步刷新同一 `state`。
 - 状态刷新：setup 尝试 `rpc.status(...)`；订阅 `rpc.events.on("status", ...)` 与 `context.data.on("server.connected", ...)`；
   事件和 Toast 按 `location.directory` 过滤（大小写/斜杠归一化）；`inflight` 保护过期响应；RPC 失败 `live=false`。
 - Toast 变体：`enabled`（无模型→`info` / 未命中→`warning` / 命中→`success`）、`disabled/excluded/status`→`info`、
-  `included/models`→`success`、`error`→`error`；`duration = 4000`（毫秒）。
+  `included/models/layers`→`success`、`error`→`error`；`duration = 4000`（毫秒）。`layers` Toast 正文
+  使用事件载荷的 `layers` 生成启用层列表（空为 `—`）。
 - 容错：缺失 `context.client.rpc` / `context.ui.slot` / `context.ui.toast` 或渲染/Toast 异常时静默降级；
   `setup` 返回清理函数释放 slot 与监听。
 - 不注册 `/purge` 命令、不直接读写 Server 状态，所有状态变更经 Server RPC。
+
+## 15. 统一设置中心 RPC / state 补充
+
+- `PurgeRpc` 方法新增（输出均为 status 快照）：
+  - `setModelPolicy({include:string[], exclude?:string[], sessionID?:string})` → 写项目 `modelPolicy`，事件 action=`models`
+  - `resetModelPolicy({sessionID?:string})` → 清项目 `modelPolicy`，事件 `models`
+  - `setLayers({main?:boolean, boost?:boolean, capability?:boolean, sessionID?:string})` → 合并项目层覆盖，事件 `layers`
+  - `resetLayers({sessionID?:string})` → 清除项目层覆盖，事件 `layers`
+- 事件 schema 的 data 增加 `layers` 对象；所有事件继续带 `sessionID` 以返回对应会话的 `excluded/model/matched/diagnostics.lastAttempt`。
+- 共享设置 view model 输出 `{ id,title,description,badge,sections:[{id,title,rows:[{id,label,value,tone}],actions:[{id,label,variant,disabled}]}] }`；
+  `actionRequest` 是 UI 到 RPC 的唯一动作映射（含无会话时禁用 `session-toggle`），TUI 与 Desktop 不得各自复制映射。
+- 版本 0.11.0 起 TUI footer 点击行为由直接 toggle 改为打开设置；开关控件在设置页「通用」组。
