@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const readText = (rel) => fs.readFileSync(path.join(root, rel), "utf8")
 const readJson = (rel) => JSON.parse(readText(rel))
 
-function loadGui(locale, { wrapped = true, emitOnToggle = false } = {}) {
+function loadGui(locale, { wrapped = true, emitOnToggle = false, startTime } = {}) {
   const code = readText("gui/init.js")
   const strings = readJson(`gui/locales/${locale}.json`)
   const toasts = []
@@ -107,6 +107,8 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false } = {}) {
   }
 
   const module = { exports: {} }
+  const clock = startTime === undefined ? null : { value: startTime }
+  const SandboxDate = clock ? class extends Date { static now() { return clock.value } } : Date
   const sandbox = {
     module,
     exports: module.exports,
@@ -115,7 +117,7 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false } = {}) {
       if (id === "@opencode/ui") return ui
       throw new Error(`unexpected require: ${id}`)
     },
-    Date,
+    Date: SandboxDate,
     Promise,
     console,
     setTimeout,
@@ -129,6 +131,7 @@ function loadGui(locale, { wrapped = true, emitOnToggle = false } = {}) {
     toasts,
     rpcCalls,
     events,
+    clock,
     setSnapshot(next) {
       snapshot = { ...snapshot, ...next }
     },
@@ -236,6 +239,87 @@ test("gui: click renders one toast even when the server event arrives before Rpc
   const disabledToasts = gui.toasts.filter((t) => t.title === "Purge 已关闭")
   assert.equal(disabledToasts.length, 1)
   assert.ok(findChild(slot.render(view, props), "badge").props.text.includes("Purge OFF"))
+})
+
+test("gui: click suppresses only events inside the 2500ms window", async () => {
+  const gui = loadGui("zh", { startTime: 1_000_000 })
+  const slot = gui.slots[0]
+  const props = { directory: "D:/proj", server: "local" }
+  slot.render(view, props)
+  await tick()
+  await findChild(slot.render(view, props), "button").props.onPress()
+  await tick()
+  const afterPress = gui.toasts.length
+  assert.equal(afterPress, 1)
+
+  gui.clock.value += 1000
+  gui.events.on[0].cb({
+    type: "rpc.opencode-purge.status",
+    location: { directory: "D:/proj" },
+    data: { action: "models", enabled: true, policy: "all", pluginVersion: "0.8.0" },
+  })
+  await tick()
+  assert.equal(gui.toasts.length, afterPress)
+
+  gui.clock.value += 2000
+  gui.events.on[0].cb({
+    type: "rpc.opencode-purge.status",
+    location: { directory: "D:/proj" },
+    data: { action: "models", enabled: true, policy: "all", pluginVersion: "0.8.0" },
+  })
+  await tick()
+  assert.equal(gui.toasts.length, afterPress + 1)
+  assert.equal(gui.toasts.at(-1).title, "模型策略已更新")
+})
+
+test("gui: Server.Connected refreshes status after reconnect", async () => {
+  const gui = loadGui("zh")
+  const slot = gui.slots[0]
+  const props = { directory: "D:/proj", server: "local" }
+  slot.render(view, props)
+  await tick()
+  assert.equal(gui.rpcCalls.filter((call) => call.method === "status").length, 1)
+
+  gui.setSnapshot({ enabled: true, source: "project", matched: true, model: "deepseek/deepseek-chat" })
+  assert.equal(gui.events.connected.length, 1)
+  gui.events.connected[0]()
+  await tick()
+  assert.equal(gui.rpcCalls.filter((call) => call.method === "status").length, 2)
+  assert.ok(findChild(slot.render(view, props), "badge").props.text.includes("Purge ON"))
+})
+
+test("gui: view.Memo version key changes when model availability changes", async () => {
+  const gui = loadGui("zh")
+  const slot = gui.slots[0]
+  const props = { directory: "D:/proj", server: "local" }
+  gui.setSnapshot({ enabled: true, source: "project", matched: false, model: "", ready: true })
+  const calls = []
+  const cache = new Map()
+  const memoView = {
+    Handler: (fn) => fn,
+    Memo(key, version, build) {
+      calls.push({ key, version })
+      const id = `${key}:${version}`
+      if (cache.has(id)) return cache.get(id)
+      const tree = build()
+      cache.set(id, tree)
+      return tree
+    },
+  }
+  slot.render(memoView, props)
+  await tick()
+  let tree = slot.render(memoView, props)
+  assert.equal(findChild(tree, "badge").props.text, "Purge ON · 本项目")
+  const firstVersion = calls.at(-1).version
+
+  gui.setSnapshot({ model: "deepseek/deepseek-chat", matched: false })
+  gui.events.connected[0]()
+  await tick()
+  tree = slot.render(memoView, props)
+  const secondVersion = calls.at(-1).version
+  assert.notEqual(secondVersion, firstVersion)
+  assert.ok(secondVersion.includes("deepseek/deepseek-chat"))
+  assert.equal(findChild(tree, "badge").props.text, "Purge 未命中")
 })
 
 test("gui: server event toasts for the matching directory only", async () => {

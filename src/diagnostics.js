@@ -103,7 +103,7 @@ export function createStatus({ state, diagnostics, pluginVersion, hooks = {} }) 
       config: { valid: snap.configWarnings.length === 0, warnings: [...snap.configWarnings] },
       state: { backend: snap.backend, degraded: snap.degraded, warnings: [...snap.stateWarnings] },
       hooks: { ...hooks },
-      diagnostics: { lastError: diag.lastError, lastAttempt: diag.lastAttempt, native: diag.native },
+      diagnostics: { lastError: diag.lastError, lastAttempt: last, native: diag.native },
     }
   }
 }

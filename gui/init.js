@@ -211,9 +211,12 @@ module.exports = plugin.defineWindow((ctx) => {
         state.excluded,
         state.matched,
         state.ready,
+        state.model,
+        state.policy,
         state.version,
         state.upstreamVersion,
         props?.directory ?? "",
+        props?.server ?? "",
       ].join(":")
 
       return view.Memo("opencode-purge", memoKey, () =>

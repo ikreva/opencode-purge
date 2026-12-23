@@ -1,6 +1,6 @@
 # opencode-purge TODO
 
-> 状态：2026-12-23 · 步骤 1–3 已完成 · 32 项测试通过 · `verify-package` OK
+> 状态：2026-12-23 · 步骤 1–3 已完成 · 43 项测试通过 · `verify-package` OK
 > 提示词：`ready=true` · `UPSTREAM_VERSION=1.8.22` · 全量 35,631 / 35,631 字符
 
 ## 约束（已定）
@@ -9,6 +9,56 @@
 - 开关作用域：项目（location）+ 配置 `defaultEnabled` 全局默认。
 - clean-room：仅保留 `dsh-purge`（MIT）署名；`scripts/verify-package.mjs` 会扫描。
 - 零运行时依赖：Server 端不 import 任何包；`@opencode/*` 仅 GUI/TUI 由宿主解析。
+
+## 发布收尾执行清单（按顺序，npm 发布放最后）
+
+> 2026-12-23 启动；仓库已公开并推送，CI 通过。以下为正式发布 v0.8.0 的收尾顺序。
+
+- [x] **Step 1｜补齐关键离线测试（最高优先）**
+  - [x] `agents` 白名单过滤（命中/未命中）
+  - [x] 跨项目会话 `E_SESSION_LOCATION`（含 `ctx.session.get` 返回不同目录）
+  - [x] 无 `ctx.storage` 时的文件兜底 + 原子写（落盘、重读、写入失败降级）
+  - [x] 配置热更新 `ensureFresh`（`purge.jsonc` 修改后快照更新）
+  - [x] RPC `setEnabled` / `include` 发出事件且 payload 正确
+  - [x] `/purge models add | remove | none | all` 离线单测
+  - [x] `scripts/bump-version.mjs` 自动化测试（package.json 与 gui/plugin.toml 同步）
+  - [x] GUI：`Server.Connected` 重连刷新、`view.Memo` 版本键、Toast 抑制窗口完整覆盖
+  - 测试顺带修复：RPC `status(sessionID)` 的 `diagnostics.lastAttempt` 改为按会话返回；
+    `view.Memo` 版本键补入 `state.model` / `state.policy` / `props.server`；
+    文件写入失败时清理临时文件（best-effort）
+- [ ] **Step 2｜发布文档**
+  - [ ] 新增 `docs/INSTALL.md`
+  - [ ] 新增 `docs/COMMANDS.md`
+  - [ ] 新增 `docs/CONFIGURATION.md`
+  - [ ] 新增 `docs/TROUBLESHOOTING.md`（记录本地目录 add 限制、冷启动竞态、`--plugin-index` 仅内置插件）
+  - [ ] 视情况补 `docs/MODELS.md`、`docs/ARCHITECTURE.md`、`docs/SECURITY.md`、`docs/CONTRIBUTING.md`
+  - [ ] 更新或标注过时的 `docs/PROMPT-MAP.md`
+  - [ ] 处理 README 硬编码的字符数/SHA（上游自动同步后会失效）
+- [ ] **Step 3｜同步 workflow 收尾**
+  - [ ] `gh label create upstream-sync`
+  - [ ] `sync-upstream.yml` 失败建 issue 加 `--label upstream-sync`
+  - [ ] `workflow_dispatch` 演练无变化路径（先确认上游没有新版本，避免意外自动发布）
+- [ ] **Step 4｜最终打包冒烟（不发布 npm）**
+  - [ ] `npm test`、`npm run verify:package`、`npm pack --dry-run` 全部通过
+  - [ ] tarball 落盘安装到临时目录并导入 `src/index.js` / `src/rpc.js`
+  - [ ] 确认包中无 `docs/PLAN.md`、`docs/PROMPT-MAP.md`、`todo.md`、`test/`、`scripts/`
+  - [ ] 确认包含 `LICENSE`、`NOTICE.md`、`docs/upstream/*`
+- [ ] **Step 5｜提交并确认 CI**
+  - [ ] 所有改动 commit + push，`git status` 干净
+  - [ ] CI（Tests + Verify package）绿色
+- [ ] **Step 6｜Tag 与 GitHub Release**
+  - [ ] 创建并推送 `v0.8.0` tag（与 `main` 同一提交）
+  - [ ] `gh release create v0.8.0 --notes-file docs/CHANGELOG.md`（标题 `opencode-purge v0.8.0`）
+- [ ] **Step 7｜发布后回归（npm 之前）**
+  - [ ] 干净配置下 `opencode plugin add github:ikreva/opencode-purge#v0.8.0`
+  - [ ] 验证插件加载 active、Desktop 批准弹窗/Extensions 页面可见
+  - [ ] 验证切换 OFF/ON、Toast、真实模型请求注入、`/purge off` 恢复原生
+- [ ] **Step 8｜最后做 npm 发布**
+  - [ ] 用户提供 npm 登录或 `NPM_TOKEN`
+  - [ ] `npm publish --dry-run --access public --registry https://registry.npmjs.org/`
+  - [ ] `npm publish --access public --registry https://registry.npmjs.org/`
+  - [ ] `sync-upstream.yml` 增加 npm publish 步骤（NODE_AUTH_TOKEN）
+  - [ ] 干净环境 `opencode plugin add opencode-purge` 回归
 
 ## P0 真实环境验证（阻塞“可发布”）
 
@@ -84,14 +134,14 @@
 
 ## P1 测试缺口
 
-- [ ] `agents` 白名单过滤
-- [ ] 跨项目会话 `E_SESSION_LOCATION`
-- [ ] `/purge models add | remove | none | all`
-- [ ] 无 `ctx.storage` 时的文件兜底 + 原子写
-- [ ] 配置热更新 `ensureFresh`
-- [ ] RPC `setEnabled` / `include` 事件
-- [ ] `scripts/bump-version.mjs`（`package.json` 与 `gui/plugin.toml` 同步）
-- [ ] GUI：`Server.Connected` 刷新、`view.Memo` 版本键、Toast 抑制窗口
+- [x] `agents` 白名单过滤
+- [x] 跨项目会话 `E_SESSION_LOCATION`
+- [x] `/purge models add | remove | none | all`
+- [x] 无 `ctx.storage` 时的文件兜底 + 原子写
+- [x] 配置热更新 `ensureFresh`
+- [x] RPC `setEnabled` / `include` 事件
+- [x] `scripts/bump-version.mjs`（`package.json` 与 `gui/plugin.toml` 同步）
+- [x] GUI：`Server.Connected` 刷新、`view.Memo` 版本键、Toast 抑制窗口
 
 ## P1 发布准备
 

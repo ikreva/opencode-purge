@@ -1,9 +1,11 @@
 import { blockNetwork } from "./no-network.mjs"
 import test from "node:test"
 import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 import { loadConfig, parseJsonc } from "../src/config.js"
 import { matchesModel, normalizePolicy, describePolicy, modelKey } from "../src/model.js"
 import { applySystemSections } from "../src/native-prompt.js"
@@ -23,6 +25,7 @@ try {
 } catch {}
 
 const ENV = { OPENCODE_PURGE_CONFIG: TEST_CONFIG }
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
 async function setup(overrides = {}, prompt = FIXTURE_PROMPT) {
   const fake = createFakeCtx(overrides)
@@ -158,6 +161,23 @@ test("layers: disabling boost removes it", async () => {
   assert.ok(texts.includes("CAPABILITY SECTION"))
 })
 
+test("agents: whitelist limits injection to listed agents", async () => {
+  const { ctx } = await setup({ options: { agents: ["build", "plan"] } })
+  await runCommand(ctx, "on")
+  const allowed = await fireContext(ctx, { agent: "plan", sessionID: "ses_allowed_agent" })
+  assert.ok(allowed.system.some((part) => part.text === "MAIN SECTION"))
+  const blocked = await fireContext(ctx, { agent: "general", sessionID: "ses_blocked_agent" })
+  assert.ok(!blocked.system.some((part) => part.text === "MAIN SECTION"))
+  assert.deepEqual(blocked.system, [{ type: "text", text: "native" }])
+
+  const blockedStatus = await callRpc(ctx, "status", { sessionID: "ses_blocked_agent" })
+  assert.equal(blockedStatus.matched, true)
+  assert.equal(blockedStatus.diagnostics.lastAttempt.reason, "agent_not_selected")
+  assert.equal(blockedStatus.diagnostics.lastError, null)
+  const allowedStatus = await callRpc(ctx, "status", { sessionID: "ses_allowed_agent" })
+  assert.equal(allowedStatus.diagnostics.lastAttempt.reason, "injected")
+})
+
 test("exclude/include are per session", async () => {
   const { ctx } = await setup()
   await runCommand(ctx, "on")
@@ -171,6 +191,33 @@ test("exclude/include are per session", async () => {
   assert.ok(restored.system.some((part) => part.text === "MAIN SECTION"))
 })
 
+test("commands: a session from another project returns E_SESSION_LOCATION", async () => {
+  const fake = createFakeCtx()
+  const originalGet = fake.ctx.session.get
+  fake.ctx.session.get = async ({ sessionID }) => {
+    if (sessionID === "ses_foreign") {
+      return { id: sessionID, location: { directory: path.join(os.tmpdir(), "purge-other-project") }, model: fake.model }
+    }
+    return originalGet({ sessionID })
+  }
+  const plugin = createPlugin({ version: "0.8.0-test", prompt: FIXTURE_PROMPT })
+  const dispose = await plugin.setup(fake.ctx)
+  try {
+    await runCommand(fake.ctx, "on", "ses_foreign")
+    const last = fake.ctx.rpc.events.at(-1)
+    assert.equal(last.name, "status")
+    assert.equal(last.data.action, "error")
+    assert.equal(last.data.code, "E_SESSION_LOCATION")
+    assert.equal((await callRpc(fake.ctx, "status", {})).enabled, false)
+
+    await runCommand(fake.ctx, "on", "ses_local")
+    assert.equal(fake.ctx.rpc.events.at(-1).data.action, "enabled")
+    assert.equal((await callRpc(fake.ctx, "status", {})).enabled, true)
+  } finally {
+    await dispose()
+  }
+})
+
 test("model policy: unmatched models are not injected; /purge models changes policy", async () => {
   const { ctx } = await setup()
   await runCommand(ctx, "on")
@@ -182,6 +229,33 @@ test("model policy: unmatched models are not injected; /purge models changes pol
   await runCommand(ctx, "models reset")
   const again = await fireContext(ctx)
   assert.ok(again.system.some((part) => part.text === "MAIN SECTION"))
+})
+
+test("commands: /purge models add, remove, none and all update the policy and emit events", async () => {
+  const { ctx } = await setup()
+  await runCommand(ctx, "on")
+
+  await runCommand(ctx, "models none")
+  let event = ctx.rpc.events.at(-1)
+  assert.equal(event.data.action, "models")
+  assert.equal(event.data.code, "OK")
+  assert.equal(event.data.policy, "none")
+  assert.equal((await callRpc(ctx, "status", {})).policy, "none")
+
+  await runCommand(ctx, "models add openai/* deepseek/*")
+  event = ctx.rpc.events.at(-1)
+  assert.equal(event.data.policy, "include=openai/*,deepseek/*")
+  assert.equal((await callRpc(ctx, "status", {})).policy, "include=openai/*,deepseek/*")
+
+  await runCommand(ctx, "models remove openai/*")
+  event = ctx.rpc.events.at(-1)
+  assert.equal(event.data.policy, "include=deepseek/*")
+  assert.equal((await callRpc(ctx, "status", {})).policy, "include=deepseek/*")
+
+  await runCommand(ctx, "models all")
+  event = ctx.rpc.events.at(-1)
+  assert.equal(event.data.policy, "all")
+  assert.equal((await callRpc(ctx, "status", {})).policy, "all")
 })
 
 test("unknown command emits an error event with E_BAD_COMMAND", async () => {
@@ -231,6 +305,89 @@ test("state: project scope, global default, corrupt state", async () => {
   assert.ok(snap.stateWarnings.some((w) => w.includes("E_STATE_CORRUPT")))
 })
 
+test("state: file fallback writes atomically and reloads persisted state", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "purge-file-state-"))
+  try {
+    const env = { ...ENV, OPENCODE_PURGE_HOME: path.join(dir, "state") }
+    const fake = createFakeCtx({ directory: path.join(dir, "project") })
+    fake.ctx.storage = undefined
+    let clock = 1000
+    const state = await createState(fake.ctx, { prompt: FIXTURE_PROMPT, env, now: () => clock })
+    assert.equal(state.backend, "file")
+    assert.equal(state.snapshot().enabled, false)
+
+    clock = 2000
+    const snap = await state.setEnabled(true)
+    assert.equal(snap.enabled, true)
+    assert.equal(snap.degraded, false)
+    assert.equal(snap.stateWarnings.length, 0)
+    assert.ok(fs.existsSync(state.file))
+    const onDisk = JSON.parse(fs.readFileSync(state.file, "utf8"))
+    assert.equal(onDisk.enabled, true)
+    assert.equal(onDisk.schemaVersion, 1)
+    assert.equal(onDisk.updatedAt, 2000)
+    assert.deepEqual(fs.readdirSync(path.dirname(state.file)), [path.basename(state.file)])
+
+    const reloaded = await createState(fake.ctx, { prompt: FIXTURE_PROMPT, env, now: () => 3000 })
+    assert.equal(reloaded.backend, "file")
+    assert.equal(reloaded.snapshot().enabled, true)
+    assert.equal(reloaded.snapshot().source, "project")
+
+    fs.writeFileSync(state.file, "{ not json", "utf8")
+    const corrupt = await createState(fake.ctx, { prompt: FIXTURE_PROMPT, env, now: () => 4000 })
+    assert.equal(corrupt.snapshot().enabled, false)
+    assert.ok(corrupt.snapshot().stateWarnings.some((w) => w.includes("E_STATE_CORRUPT")))
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("state: file write failure degrades to memory with E_STATE_UNWRITABLE", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "purge-file-fail-"))
+  try {
+    const blocker = path.join(dir, "blocked-state")
+    fs.writeFileSync(blocker, "not a directory")
+    const env = { ...ENV, OPENCODE_PURGE_HOME: blocker }
+    const fake = createFakeCtx({ directory: path.join(dir, "project") })
+    fake.ctx.storage = undefined
+    const state = await createState(fake.ctx, { prompt: FIXTURE_PROMPT, env })
+    const snap = await state.setEnabled(true)
+    assert.equal(snap.enabled, true)
+    assert.equal(snap.degraded, true)
+    assert.ok(snap.stateWarnings.some((w) => w.startsWith("E_STATE_UNWRITABLE")))
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("state: ensureFresh reloads purge.jsonc only after the 500ms window", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "purge-config-refresh-"))
+  try {
+    const file = path.join(dir, "purge.jsonc")
+    fs.writeFileSync(file, JSON.stringify({ defaultEnabled: false, layers: { boost: false } }))
+    const env = { ...ENV, OPENCODE_PURGE_CONFIG: file }
+    const fake = createFakeCtx({ options: {} })
+    let clock = 1000
+    const state = await createState(fake.ctx, { prompt: FIXTURE_PROMPT, env, now: () => clock })
+    assert.equal(state.snapshot().enabled, false)
+    assert.equal(state.snapshot().layers.boost, false)
+
+    fs.writeFileSync(file, JSON.stringify({ defaultEnabled: true, layers: { boost: true } }))
+    clock = 1400
+    await state.ensureFresh()
+    assert.equal(state.snapshot().enabled, false)
+    assert.equal(state.snapshot().layers.boost, false)
+
+    clock = 1500
+    await state.ensureFresh()
+    assert.equal(state.snapshot().enabled, true)
+    assert.equal(state.snapshot().source, "global-default")
+    assert.equal(state.snapshot().layers.boost, true)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test("rpc: status/toggle/exclude/include/setEnabled and event payloads", async () => {
   const { ctx } = await setup()
   const initial = await callRpc(ctx, "status", {})
@@ -254,6 +411,37 @@ test("rpc: status/toggle/exclude/include/setEnabled and event payloads", async (
   assert.equal(ctx.rpc.events.at(-1).data.action, "disabled")
 })
 
+test("rpc: setEnabled and include emit complete semantic events", async () => {
+  const { ctx } = await setup()
+  const enabled = await callRpc(ctx, "setEnabled", { enabled: true, sessionID: "ses_evt" })
+  let event = ctx.rpc.events.at(-1)
+  assert.equal(event.name, "status")
+  assert.equal(enabled.enabled, true)
+  assert.equal(event.data.action, "enabled")
+  assert.equal(event.data.enabled, true)
+  assert.equal(event.data.source, "project")
+  assert.equal(event.data.code, "OK")
+  assert.match(event.data.summary, /^enabled enabled=true source=project/)
+
+  await callRpc(ctx, "exclude", { sessionID: "ses_evt" })
+  const included = await callRpc(ctx, "include", { sessionID: "ses_evt" })
+  event = ctx.rpc.events.at(-1)
+  assert.equal(included.excluded, false)
+  assert.equal(event.data.action, "included")
+  assert.equal(event.data.enabled, true)
+  assert.equal(event.data.excluded, false)
+  assert.equal(event.data.code, "OK")
+  assert.match(event.data.summary, /^included enabled=true source=project/)
+  assert.match(event.data.summary, /session=ses_evt/)
+
+  const disabled = await callRpc(ctx, "setEnabled", { enabled: false })
+  event = ctx.rpc.events.at(-1)
+  assert.equal(disabled.enabled, false)
+  assert.equal(event.data.action, "disabled")
+  assert.equal(event.data.enabled, false)
+  assert.equal(event.data.source, "project")
+})
+
 test("rpc: contract shape", () => {
   assert.equal(PurgeRpc.id, "opencode-purge")
   for (const name of ["status", "toggle", "setEnabled", "exclude", "include"]) {
@@ -271,6 +459,30 @@ test("commands: falls back to opencode-purge when purge is already registered", 
   await runCommand(fake.ctx, "status")
   assert.equal(fake.ctx.rpc.events.at(-1).data.action, "status")
   await dispose()
+})
+
+test("scripts: bump-version keeps package.json and gui/plugin.toml in sync", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "purge-bump-"))
+  try {
+    fs.mkdirSync(path.join(dir, "gui"))
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "fixture", version: "1.2.3" }, null, 2) + "\n")
+    fs.writeFileSync(path.join(dir, "gui", "plugin.toml"), 'id = "fixture"\nversion = "1.2.3"\n')
+    const script = path.join(ROOT, "scripts", "bump-version.mjs")
+    const bump = (part) => execFileSync(process.execPath, [script, "--root", dir, "--part", part], { encoding: "utf8" }).trim()
+    const readVersions = () => ({
+      pkg: JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")).version,
+      toml: /^version\s*=\s*"([^"]+)"/m.exec(fs.readFileSync(path.join(dir, "gui", "plugin.toml"), "utf8"))?.[1],
+    })
+
+    assert.equal(bump("minor"), "1.3.0")
+    assert.deepEqual(readVersions(), { pkg: "1.3.0", toml: "1.3.0" })
+    assert.equal(bump("patch"), "1.3.1")
+    assert.deepEqual(readVersions(), { pkg: "1.3.1", toml: "1.3.1" })
+    assert.equal(bump("major"), "2.0.0")
+    assert.deepEqual(readVersions(), { pkg: "2.0.0", toml: "2.0.0" })
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test("dispose unregisters hooks and stops injection", async () => {

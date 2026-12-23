@@ -107,17 +107,26 @@ export async function createState(ctx, { prompt = {}, env = process.env, now = D
       modelPolicy: project.modelPolicy ?? undefined,
       updatedAt: now(),
     }
+    let tmp = null
     try {
       if (storage) {
         await storage.set(storageKey, payload)
         return true
       }
       fs.mkdirSync(path.dirname(file), { recursive: true })
-      const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`
+      tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`
       fs.writeFileSync(tmp, JSON.stringify(payload, null, 2), "utf8")
       fs.renameSync(tmp, file)
+      tmp = null
       return true
     } catch (error) {
+      if (tmp) {
+        try {
+          fs.unlinkSync(tmp)
+        } catch {
+          // best-effort temp cleanup
+        }
+      }
       degraded = true
       stateWarnings.push(`E_STATE_UNWRITABLE: ${error.message}`)
       return false
