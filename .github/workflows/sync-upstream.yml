@@ -71,4 +71,5 @@ jobs:
           gh issue create \
             --title "upstream sync failed" \
             --body "Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --label "upstream-sync" \
             || true
