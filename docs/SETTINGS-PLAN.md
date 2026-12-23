@@ -180,3 +180,5 @@ Desktop 的插件沙箱只允许 `require` `gui/` 目录内且被识别的 Commo
   `actions → plugin-sidebar-sections → sidebar-list` 排列，宿主升级后同一入口自动显示在 `自动化` 下方。
 - 测试/package：GUI 测试断言 `at:"sidebar.section"`、ghost/full/justify:"start"/px:12、点击打开设置、
   footer 不再有重复设置按钮；`npm test` 59 项通过，版本 0.11.1。
+- 发布：commit `1207443` → push main；CI run `51331409338` 绿色；tag `v0.11.1` 与 GitHub Release
+  <https://github.com/ikreva/opencode-purge/releases/tag/v0.11.1> 已发布；npm 发布仍等待凭据。

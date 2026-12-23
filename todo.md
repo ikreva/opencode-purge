@@ -208,6 +208,8 @@
         整行点击打开设置；footer 仅保留状态徽标 + `切换`。真实 Desktop 截图确认左侧图标与新建会话等对齐。
         当前 Desktop 2.6.7 将该 slot 排在内置导航之前（新建会话上方）；上游最新布局已排在内置导航之后，
         升级后同一代码会自动落到自动化下方（官方 API 无插入内置导航内部的 slot）。测试断言更新、仍 59 通过
+  - [x] v0.11.1 发布：commit `1207443` → push main；CI run `51331409338` Tests + Verify package 绿色；
+        tag `v0.11.1` → GitHub Release <https://github.com/ikreva/opencode-purge/releases/tag/v0.11.1>；npm 仍最后等待凭据
 - [ ] `/purge on --global` 命令（设置页已可切换项目/模型预设/提示词层）
 - [ ] 子会话继承排除
 - [ ] GUI 命令 + `Dialog` 确认
