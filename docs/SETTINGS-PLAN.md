@@ -164,4 +164,6 @@ Desktop 的插件沙箱只允许 `require` `gui/` 目录内且被识别的 Commo
 - [x] 真实 TUI 面板渲染（隔离实例）
 - [x] Desktop 真实渲染与动作验证（用户确认启用后完成：设置页、footer、开关/层/模型预设、Toast、
       `settings-core.js` 生成链）
-- [ ] 版本 0.11.0、文档同步、提交、CI、tag/Release（进行中）
+- [x] 版本 0.11.0、文档同步、提交 `ee4efb1`、push main、CI #51329939981 绿色（Tests + Verify package）；
+  tag `v0.11.0` 与 GitHub Release 已发布：<https://github.com/ikreva/opencode-purge/releases/tag/v0.11.0>；
+  npm 发布继续等待用户 npm 登录或 `NPM_TOKEN`

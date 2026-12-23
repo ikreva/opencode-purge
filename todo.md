@@ -201,6 +201,8 @@
         footer `Purge ON · 本项目` + `切换` + `设置`；打开设置页六组完整渲染，执行关闭项目 → OFF/Toast/按钮文字变化，
         再开启恢复 ON；关闭 boost → 行变已关闭 + Toast `当前启用：main, capability`，恢复默认层复位；
         模型 `none` → Toast，恢复默认 → `all`。独立设置页无会话绑定，当前会话组显示 `未绑定会话`/按钮禁用
+  - [x] 发布：commit `ee4efb1` → push main；CI run `51329939981` Tests + Verify package 绿色；tag `v0.11.0`
+        → GitHub Release <https://github.com/ikreva/opencode-purge/releases/tag/v0.11.0>；npm 仍最后等待凭据
 - [ ] `/purge on --global` 命令（设置页已可切换项目/模型预设/提示词层）
 - [ ] 子会话继承排除
 - [ ] GUI 命令 + `Dialog` 确认
