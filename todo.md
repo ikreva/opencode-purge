@@ -26,14 +26,16 @@
   - 测试顺带修复：RPC `status(sessionID)` 的 `diagnostics.lastAttempt` 改为按会话返回；
     `view.Memo` 版本键补入 `state.model` / `state.policy` / `props.server`；
     文件写入失败时清理临时文件（best-effort）
-- [ ] **Step 2｜发布文档**
-  - [ ] 新增 `docs/INSTALL.md`
-  - [ ] 新增 `docs/COMMANDS.md`
-  - [ ] 新增 `docs/CONFIGURATION.md`
-  - [ ] 新增 `docs/TROUBLESHOOTING.md`（记录本地目录 add 限制、冷启动竞态、`--plugin-index` 仅内置插件）
-  - [ ] 视情况补 `docs/MODELS.md`、`docs/ARCHITECTURE.md`、`docs/SECURITY.md`、`docs/CONTRIBUTING.md`
-  - [ ] 更新或标注过时的 `docs/PROMPT-MAP.md`
-  - [ ] 处理 README 硬编码的字符数/SHA（上游自动同步后会失效）
+- [x] **Step 2｜发布文档**
+  - [x] 新增 `docs/INSTALL.md`
+  - [x] 新增 `docs/COMMANDS.md`
+  - [x] 新增 `docs/CONFIGURATION.md`
+  - [x] 新增 `docs/TROUBLESHOOTING.md`（记录本地目录 add 限制、冷启动竞态、`--plugin-index` 仅内置插件）
+  - [x] 补 `docs/MODELS.md`、`docs/ARCHITECTURE.md`、`docs/SECURITY.md`、`docs/CONTRIBUTING.md`
+  - [x] 将 `docs/PROMPT-MAP.md` 标注为历史设计稿，实际转换以 `upstream.mjs adaptPrompt()` 为准
+  - [x] README 移除硬编码字符数/字节数/SHA，改以两个 manifest 为准；增加完整文档索引
+  - 同步修正：`schema/purge.schema.json` 的 `$id` 改为 `ikreva/opencode-purge` 并补 `home` 保留字段；
+    `docs/SPEC.md` 状态快照补 `diagnostics.lastAttempt/native`
 - [ ] **Step 3｜同步 workflow 收尾**
   - [ ] `gh label create upstream-sync`
   - [ ] `sync-upstream.yml` 失败建 issue 加 `--label upstream-sync`
@@ -119,16 +121,16 @@
 
 ## P1 文档
 
-- [ ] `docs/INSTALL.md`
-- [ ] `docs/COMMANDS.md`
-- [ ] `docs/CONFIGURATION.md`
-- [ ] `docs/MODELS.md`
-- [ ] `docs/TROUBLESHOOTING.md`
-- [ ] `docs/ARCHITECTURE.md`（模块图、钩子时序、状态机）
-- [ ] `docs/SECURITY.md`
-- [ ] `docs/CONTRIBUTING.md`（clean-room 规则、PR 检查）
+- [x] `docs/INSTALL.md`
+- [x] `docs/COMMANDS.md`
+- [x] `docs/CONFIGURATION.md`
+- [x] `docs/MODELS.md`
+- [x] `docs/TROUBLESHOOTING.md`
+- [x] `docs/ARCHITECTURE.md`（模块图、钩子时序、状态机）
+- [x] `docs/SECURITY.md`
+- [x] `docs/CONTRIBUTING.md`（clean-room 规则、PR 检查）
 - [x] `docs/CHANGELOG.md`（0.8.0 初始版本）
-- [ ] `docs/PROMPT-MAP.md` 补全真实映射条目与断言
+- [x] `docs/PROMPT-MAP.md` 标注为历史设计稿（当前转换以 `upstream.mjs adaptPrompt()` 为准）
 - [x] `docs/PLAN.md` 不随 npm 发布：`package.json` → `files` 改为显式列出
       `docs/SPEC.md`、`docs/DESKTOP.md`、`docs/CHANGELOG.md`、`docs/upstream`
 

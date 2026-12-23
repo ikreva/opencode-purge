@@ -98,7 +98,9 @@ effective(project) =
 `/purge status`、RPC `status` 与日志共享同一结构：`pluginVersion`、`upstreamVersion`、
 `enabled`、`scope`、`source`、`layers`、`model`、`matched`、`excluded`、`ready`、`policy`、
 `prompt{chars,approxTokens,sha256,capabilityVersion}`、`config{valid,warnings}`、
-`state{backend,degraded,warnings}`、`hooks{context,"http.request"}`、`diagnostics{lastError}`。
+`state{backend,degraded,warnings}`、`hooks{context,"http.request"}`、
+`diagnostics{lastError,lastAttempt,native}`。`lastAttempt` 在带 `sessionID` 查询时返回该会话最近一次尝试；
+`native` 只记录 `event.system` 的结构、key 与长度，不记录正文。
 
 ## 8. 配置
 

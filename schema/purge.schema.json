@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/opencode-purge/opencode-purge/schema/purge.schema.json",
+  "$id": "https://github.com/ikreva/opencode-purge/schema/purge.schema.json",
   "title": "opencode-purge configuration",
   "type": "object",
   "additionalProperties": false,
@@ -48,6 +48,11 @@
       "description": "Agent whitelist. Empty means all agents."
     },
     "debug": { "type": "boolean", "default": false },
+    "home": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reserved for future use; accepted for forward compatibility."
+    },
     "experimental": {
       "type": "object",
       "additionalProperties": false,

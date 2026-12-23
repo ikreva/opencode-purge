@@ -3,7 +3,11 @@
 上游提示词（`kingcharleslzy-ai/dsh-purge`）为 DeepSeek Harness（DSH）编写。
 本表记录把上游文本转换为 OpenCode 可用文本时的每条替换规则，转换脚本与测试以此为准。
 
-状态：步骤 1 仅建立表结构；具体条目在步骤 2 同步 `v1.8.22` 资产时逐条补全并配断言测试。
+状态：**历史设计映射表**（步骤 1 草案），不是当前实现规范。当前实际转换以
+`scripts/lib/upstream.mjs` 的 `adaptPrompt()` 为准：仅做文本替换
+`<dsh_boost` → `<purge_boost`、`</dsh_boost>` → `</purge_boost>`、
+`dsh-purge` → `opencode-purge`、`dsh` → `opencode`，不执行下表第 2/3 条的宿主指令删除。
+当前同步断言见 `test/sync.test.mjs`。
 
 | # | 上游表述 / 术语 | OpenCode 处理 | 测试断言 |
 |---|---|---|---|

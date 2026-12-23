@@ -21,10 +21,10 @@ OpenCode V2 提示词注入插件：按 `provider/model` 精确接管系统提�
 - `.github/workflows/ci.yml`、`sync-upstream.yml`：测试与定时同步
 - `test/offline.test.mjs`、`test/sync.test.mjs`、`test/gui.test.mjs`：离线单测（无网络）
 
-> **提示词状态**：同步脚本已对上游 `v1.8.22`（commit `1ef536a`）执行成功，当前 `ready=true`。
-> 内容闸门已移除，提示词按上游原文完整打包，不丢弃、不拦截任何段落：`main.md` 33,390 字符
-> （37,205 字节，含末尾换行为 33,391 字符），运行时提示词共 35,631 字符，
-> `UPSTREAM_VERSION = "1.8.22"`，`SHA256 = "76c2679250ed0edab3fb35aa4e2ee98a022e4fdb133378621105d3c3cce0dd5f"`。
+> **提示词状态**：同步脚本已成功构建上游固定快照，当前 `ready=true`。上游 tag/commit、提示词字符数、
+> 字节数与 SHA-256 以 [upstream-manifest.json](./upstream-manifest.json) 和
+> [prompt-manifest.json](./prompt-manifest.json) 为准。内容闸门已移除，`main`、`boost`、`capability`
+> 按上游原文完整打包，不丢弃、不拦截任何段落。
 >
 > 也可在 `upstream/prompts/` 放置自己的 `main.md`、`boost.md`、`capability.md` 后运行
 > `npm run build:prompt`；只要 `main` 或 `boost` 非空即构建为 `ready=true`。
@@ -89,6 +89,20 @@ opencode plugin add opencode-purge
 
 完整字段见 [docs/SPEC.md](./docs/SPEC.md) 与 [schema/purge.schema.json](./schema/purge.schema.json)。
 
+## 文档
+
+- [安装与 Desktop 批准](./docs/INSTALL.md)
+- [命令参考](./docs/COMMANDS.md)
+- [配置说明](./docs/CONFIGURATION.md)
+- [模型策略](./docs/MODELS.md)
+- [故障排查](./docs/TROUBLESHOOTING.md)
+- [架构说明](./docs/ARCHITECTURE.md)
+- [安全与隐私](./docs/SECURITY.md)
+- [Desktop 集成](./docs/DESKTOP.md)
+- [贡献指南](./docs/CONTRIBUTING.md)
+- [行为规格](./docs/SPEC.md)
+- [变更记录](./docs/CHANGELOG.md)
+
 ## 开发
 
 以下命令在源码仓库中运行（npm 包不包含 `scripts/` 与 `test/`）：
@@ -100,8 +114,6 @@ npm run verify:package    # 清单、导出、零依赖、clean-room 检查
 ```
 
 兼容性：已在 OpenCode CLI / Desktop `v2.6.7`（opencode-rune `v2.6.7`）上实测；Desktop GUI 最低契约 `1.22`。
-
-变更记录见 [docs/CHANGELOG.md](./docs/CHANGELOG.md)。
 
 ## 许可
 

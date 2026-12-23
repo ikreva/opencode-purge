@@ -1,0 +1,127 @@
+# 安装与卸载
+
+## 环境要求
+
+- OpenCode CLI `v2.6.7` 或 OpenCode Desktop（`opencode-rune`）`v2.6.7`（已实测）
+- Desktop GUI 插件最低契约 `1.22`（本项目声明 `1.22`，不申请 `network` / `process` / `server-write`）
+- 仅从源码构建时需要 Node.js `>= 22.13`
+- 运行时零第三方依赖；提示词已内置于发布产物 `runtime/default-prompt.js`
+
+## 从 GitHub 安装
+
+当前推荐方式（仓库已公开）：
+
+```bash
+opencode plugin add github:ikreva/opencode-purge#main
+opencode plugin list
+```
+
+预期 `plugin list` 出现类似：
+
+```text
+ID              VERSION  SOURCE
+opencode-purge  714416e  github:ikreva/opencode-purge#main
+```
+
+> 冷启动后第一次 `plugin list` 可能因加载竞态显示 `No plugins found`；等待片刻再执行一次即可。
+
+发布 tag 后可钉住版本：
+
+```bash
+opencode plugin add github:ikreva/opencode-purge#v0.8.0
+```
+
+## 从 npm 安装（发布后）
+
+```bash
+opencode plugin add opencode-purge
+```
+
+截至 0.8.0 发布准备阶段尚未执行 `npm publish`；在 npm 包上线前请使用 GitHub 方式。
+
+## 本地源码开发安装
+
+CLI `v2.6.7` 的 `opencode plugin add <本地目录>` **不支持目录路径**，会报：
+
+```text
+Plugin target must be an npm registry package or Git package specifier
+```
+
+本地开发请编辑全局配置 `~/.config/opencode/opencode.json`（Windows 下为用户目录下的
+`.config\opencode\opencode.json`），在 `plugins` 数组加入源码目录绝对路径或 `file://` URL：
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["C:\\path\\to\\opencode-purge"]
+}
+```
+
+保存后重启/等待服务重载，再执行 `opencode plugin list`，`SOURCE` 应为
+`local` 并指向 `C:\path\to\opencode-purge`。
+
+## Desktop 批准与加载
+
+OpenCode Desktop 首次加载或更新 GUI 文件后会弹出：
+
+```text
+启用插件“OpenCode Purge”？
+```
+
+弹窗会列出来源、GUI 路径和请求的能力：
+
+- `Call server plugin RPC methods`
+- `server-rpc`
+
+点击「启用」后：
+
+1. `Settings > Extensions > Plugins` 中应出现 `OpenCode Purge 0.8.0`（状态 On）。
+2. 侧边栏底部应出现 `Purge OFF` 与 `切换` 按钮（默认关闭）。
+3. 点击 `切换` 或执行 `/purge on` 后，徽标应变为蓝色的 `Purge ON · 本项目`。
+
+首次批准按文件 SHA-256 记账；每次修改 `gui/` 下文件后 Desktop 会重新要求批准，点击「启用」即加载新 GUI。
+
+## 验证安装
+
+在 OpenCode 会话中：
+
+```text
+/purge status
+/purge on
+/purge off
+```
+
+或点击 Desktop 侧边栏 `切换`。也可以检查运行中的服务 API：
+
+```text
+GET  /api/plugin?location[directory]=<项目绝对路径>
+POST /api/rpc/opencode-purge/status?location[directory]=<项目绝对路径>
+```
+
+`/api/plugin` 中 `opencode-purge` 应为 `active` 且 `features` 包含 `server`、`rpc`、`gui`；
+RPC `status.output.ready=true`、`hooks.context=ok`、`state.backend=storage`。
+
+## 更新与卸载
+
+更新（GitHub / npm 安装）：
+
+```bash
+opencode plugin add github:ikreva/opencode-purge#main
+```
+
+或使用宿主提供的 `opencode plugin update`（Git spec 下的现行行为见
+[TROUBLESHOOTING.md](./TROUBLESHOOTING.md)）。
+
+卸载：
+
+```bash
+opencode plugin remove opencode-purge
+```
+
+如果是本地源码的 `plugins` 条目，删除配置数组中的对应路径即可。可选的本地状态：
+
+- 关闭插件不会删除状态文件或宿主 storage 记录
+- 配置文件位于 `~/.config/opencode/purge.jsonc`（受 `XDG_CONFIG_HOME` / `OPENCODE_PURGE_CONFIG` 影响）
+- 文件兜底状态位于 `$XDG_STATE_HOME/opencode/plugins/opencode-purge/`（未设置时使用
+  `~/.local/share/opencode/plugins/opencode-purge/`），文件名为项目 hash 的 JSON
+
