@@ -18,8 +18,9 @@
       （features `server/rpc/gui` 均为 true），RPC `status` 返回 200，`backend=storage`、
       `hooks.context=ok`、`/api/command` 已列出 `purge`
 - [x] 修复 detached service stdout 关闭时的未处理 `EPIPE`：`src/diagnostics.js` 日志改为 best-effort
-- [ ] git 安装：仓库 `https://github.com/ikreva/opencode-purge` 尚未创建；推送后验证
-      `opencode plugin add github:ikreva/opencode-purge#main`
+- [x] git 安装（隔离配置实测）：`opencode plugin add github:ikreva/opencode-purge#main` 退出 0，
+      全局配置写入 `github:ikreva/opencode-purge#main`；`opencode plugin list` 第二次（加载竞态后）显示
+      `opencode-purge  714416e  github:ikreva/opencode-purge#main`
 - [x] Desktop 插件页（截图实测）：`Settings > Extensions > Plugins` 可见 `OpenCode Purge 0.8.0`
       （On，Capabilities: server-rpc，GUI 路径 `D:\Projects\opencode-purge\gui`）；侧边栏底部显示
       `Purge OFF` 与 `切换` 按钮，GUI 已加载且默认关闭
@@ -62,7 +63,9 @@
       `matched=false`、`add deepseek/*`、`remove openai/*`、`none`→`policy=none`、`all`→`all`、
       `exclude`→excluded=true、`include`→false、`models reset`→恢复默认；临时会话已删除。
       命令名冲突回退 `opencode-purge` 由离线单测覆盖
-- [ ] 验证 `opencode plugin check` / `update` 对 `#main` 的行为
+- [x] `opencode plugin check` / `update` 对 `#main` 的实测（隔离配置）：`check` 退出 0 但输出
+      `No package plugins found`；`update` 退出 0 输出 `No plugin updates available`。
+      记录为宿主对 Git spec 的现状，不影响 `plugin add` 与加载
 
 ## P1 文档
 
@@ -92,7 +95,8 @@
 
 ## P1 发布准备
 
-- [ ] 建 GitHub 仓库 `https://github.com/ikreva/opencode-purge` 并 push（当前远端尚不存在）
+- [x] 建 GitHub 仓库 <https://github.com/ikreva/opencode-purge> 并 push：公开仓库，默认分支 `main`，
+      初始提交 `714416e8f48ed16632beb07f391db1be0bf992e9`；首次 CI run 成功（16s）
 - [ ] 启用 Actions；添加 `upstream-sync` label
 - [ ] 手动 `workflow_dispatch` 演练：无变化 / 有变更自动发布 / 失败三条路径
 - [ ] npm 发布配置（`NPM_TOKEN`，`npm publish --access public`）
