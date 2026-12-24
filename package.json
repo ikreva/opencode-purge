@@ -1,6 +1,6 @@
 {
   "name": "opencode-purge",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "type": "module",
   "description": "OpenCode V2 prompt-injection plugin: per-model scope, project-scoped toggle, zero runtime dependencies, unified TUI/Desktop settings",
   "license": "MIT",
