@@ -1,0 +1,15 @@
+{
+  "purge.host.tui.close": "Close",
+  "purge.host.tui.hint": "↑↓ Select · Enter/Space Toggle · Esc Close",
+  "purge.host.tui.pickHint": "Type to filter · Enter Toggle · ↑↓ Select · PageUp/PageDown Page",
+  "purge.host.tui.rulesHint": "Enter Add/Remove · Esc Back",
+  "purge.host.tui.editHint": "Type a rule, Enter to confirm · Esc to cancel",
+  "purge.host.tui.backHint": "↑↓←→ Select · Enter/Space Toggle · Esc Back",
+  "purge.host.project": "Project: {{cwd}}",
+  "purge.host.panelDesc": "Manage Purge global settings, model policy, and Red Team mode",
+  "purge.host.settingsKeywords": "purge prompt injection model policy layers redteam",
+  "purge.host.commandDesc": "Open settings · /purge on|off|reset|preview|redteam",
+  "purge.host.tui.redteamHint": "↑↓←→ Select · Enter Action · f or / Filter · a All/Required · Esc Clear/Back",
+  "purge.host.tui.redteamFilterHint": "Type filter text · Enter Done · Ctrl+U Clear · Esc Cancel",
+  "purge.host.tui.redteamConfigHint": "↑↓←→ Select · Enter/Space Toggle/Expand · f or / Search · Esc Clear/Back"
+}

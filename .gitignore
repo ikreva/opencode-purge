@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.alma-snapshots/
+.env
+.env.*
+*.log
+*.tgz
+*.db
+*.db-wal
+*.db-shm
+coverage/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

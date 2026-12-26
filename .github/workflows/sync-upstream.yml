@@ -1,0 +1,120 @@
+name: Sync Upstream Prompts
+
+on:
+  schedule:
+    # Weekly on Monday at 02:00 UTC
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Specific upstream dsh-purge tag (leave empty for latest release)"
+        required: false
+        default: ""
+      force:
+        description: "Force re-sync even if manifest matches"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Run upstream sync
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          args=()
+          if [ -n "${{ inputs.tag }}" ]; then
+            args+=(--tag "${{ inputs.tag }}")
+          fi
+          if [ "${{ inputs.force }}" = "true" ]; then
+            args+=(--force)
+          fi
+          node scripts/sync-from-dsh.mjs "${args[@]}"
+
+      - name: Check for upstream changes and update frozen prompt SHA
+        id: changes
+        run: |
+          if git diff --quiet packages/prompts/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          UPSTREAM_TAG=$(node -e "console.log(JSON.parse(require('fs').readFileSync('packages/prompts/upstream-manifest.json','utf8')).upstream.tag)")
+          UPSTREAM_COMMIT=$(node -e "console.log(JSON.parse(require('fs').readFileSync('packages/prompts/upstream-manifest.json','utf8')).upstream.commit.slice(0,12))")
+          NEW_SHA=$(node -e "import('./dist/opencode-purge/runtime/default-prompt.js').then(m => console.log(m.SHA256))")
+          echo "tag=$UPSTREAM_TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$UPSTREAM_COMMIT" >> "$GITHUB_OUTPUT"
+          echo "sha=$NEW_SHA" >> "$GITHUB_OUTPUT"
+          node -e "
+            const fs = require('fs');
+            const sha = process.argv[1];
+            for (const file of ['scripts/verify.mjs', 'test/build-pack.test.mjs']) {
+              let text = fs.readFileSync(file, 'utf8');
+              text = text.replace(/EXPECTED_OPENCODE_SHA\s*=\s*\"[0-9a-f]{64}\"/, 'EXPECTED_OPENCODE_SHA = \"' + sha + '\"');
+              text = text.replace(/assert\.equal\(built\.opencode\.sha256,\s*\"[0-9a-f]{64}\"\)/, 'assert.equal(built.opencode.sha256, \"' + sha + '\")');
+              fs.writeFileSync(file, text, 'utf8');
+            }
+          " "$NEW_SHA"
+
+      - name: Run full check and strict split verification
+        if: steps.changes.outputs.changed == 'true'
+        run: npm run check && npm run build:check
+
+      - name: Open or update Pull Request
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.changes.outputs.tag }}"
+          COMMIT="${{ steps.changes.outputs.commit }}"
+          SHA="${{ steps.changes.outputs.sha }}"
+          BRANCH="sync/upstream-${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add packages/prompts/ scripts/verify.mjs test/build-pack.test.mjs
+          git commit -m "chore(prompts): sync upstream dsh-purge ${TAG} (${COMMIT})"
+          git push -f origin "$BRANCH"
+
+          BODY=$(cat <<EOF
+          Automated upstream prompt sync from \`kingcharleslzy-ai/dsh-purge\`.
+
+          - **Upstream tag**: \`${TAG}\`
+          - **Upstream commit**: \`${COMMIT}\`
+          - **New OpenCode prompt SHA-256**: \`${SHA}\`
+
+          ### Review Checklist
+          - [ ] Verify high-risk rules remain isolated in \`highRisk\` (\`split-main.mjs --strict\` passed)
+          - [ ] Check \`packages/prompts/upstream/\` diff for any new hardcoded host/language directives
+          - [ ] Confirm \`npm run check && npm run build:check\` passed in CI
+          EOF
+          )
+
+          if gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
+            gh pr edit "$BRANCH" --title "chore(prompts): sync upstream dsh-purge ${TAG}" --body "$BODY"
+          else
+            gh pr create --base main --head "$BRANCH" --title "chore(prompts): sync upstream dsh-purge ${TAG}" --body "$BODY"
+          fi

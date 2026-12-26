@@ -1,0 +1,32 @@
+{
+  "name": "opencode-purge-workspace",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode Purge: prompt-layer injection for OpenCode V2 CLI/TUI/Desktop, zero runtime dependencies",
+  "license": "MIT",
+  "author": "ikreva",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikreva/opencode-purge.git"
+  },
+  "homepage": "https://github.com/ikreva/opencode-purge#readme",
+  "bugs": {
+    "url": "https://github.com/ikreva/opencode-purge/issues"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "version:sync": "node scripts/bump-version.mjs",
+    "sync:upstream": "node scripts/sync-from-dsh.mjs",
+    "verify": "node scripts/verify.mjs",
+    "test:db": "bun test test/redteam-db.test.mjs",
+    "test": "node scripts/build.mjs && node --test test/core.test.mjs test/tui-engine.test.mjs test/i18n.test.mjs test/redteam.test.mjs test/opencode.test.mjs test/opencode-gui.test.mjs test/build-pack.test.mjs && bun test test/redteam-db.test.mjs test/tui-views.test.mjs",
+    "check": "npm test && npm run verify",
+    "pack:dry": "npm run build && npm pack --dry-run ./dist/opencode-purge",
+    "release:check": "node scripts/release.mjs --dry-run"
+  }
+}

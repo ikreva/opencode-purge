@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/ikreva/opencode-purge/main/schema/purge.schema.json",
+  "title": "Purge configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Editor hint only; ignored when the configuration is parsed."
+    },
+    "defaultEnabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Default switch used by projects without a project override. On by default."
+    },
+    "layers": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Prompt layers appended to the system prompt. At least one layer must stay enabled.",
+      "properties": {
+        "main": {
+          "type": "boolean",
+          "default": true,
+          "description": "Main prompt layer."
+        },
+        "highRisk": {
+          "type": "boolean",
+          "default": false,
+          "description": "High-risk layer. Off by default; injected only when explicitly enabled."
+        },
+        "boost": {
+          "type": "boolean",
+          "default": true,
+          "description": "Boost layer."
+        },
+        "capability": {
+          "type": "boolean",
+          "default": true,
+          "description": "Capability layer."
+        }
+      }
+    },
+    "modelPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Which provider/model pairs the plugin may inject into. '*' matches any characters including '/', '?' matches one character; matching ignores case and exclude wins.",
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": ["*"],
+          "description": "Include globs. An empty list falls back to ['*']."
+        },
+        "exclude": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": [],
+          "description": "Exclude globs. Take precedence over include."
+        }
+      }
+    },
+    "redteam": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Red-team preset: commander + role subagents + selected skills. Off by default.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable the red-team preset. When off, no red-team agents, skills, or tools are registered."
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Which roles the commander may dispatch. Missing roles stay enabled.",
+          "properties": {
+            "recon": { "type": "boolean", "default": true, "description": "信息收集 / information gathering." },
+            "assess": { "type": "boolean", "default": true, "description": "资产梳理 / asset triage." },
+            "vuln-scan": { "type": "boolean", "default": true, "description": "漏洞发现 / vulnerability discovery." },
+            "exploit": { "type": "boolean", "default": true, "description": "漏洞利用 / exploitation." },
+            "internal": { "type": "boolean", "default": true, "description": "内网渗透 / internal movement." }
+          }
+        },
+        "skills": {
+          "type": "object",
+          "description": "Per-skill switches (skill id -> boolean). Off unless explicitly true.",
+          "additionalProperties": { "type": "boolean" },
+          "default": {}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "name": "opencode-purge",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode V2 prompt-injection & optional Red Team plugin: per-model policy, four prompt layers, read-only preview, Red Team workspace, zero runtime dependencies",
+  "license": "MIT",
+  "author": "ikreva",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "system-prompt",
+    "prompt-customization",
+    "redteam",
+    "security",
+    "tui",
+    "desktop"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikreva/opencode-purge.git"
+  },
+  "homepage": "https://github.com/ikreva/opencode-purge#readme",
+  "bugs": {
+    "url": "https://github.com/ikreva/opencode-purge/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./rpc": "./src/rpc.js",
+    "./tui": "./src/tui.tsx",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": [
+    "src",
+    "gui",
+    "runtime",
+    "schema",
+    "prompts",
+    "docs/upstream",
+    "README.md",
+    "README.en.md",
+    "NOTICE.md",
+    "CONTRIBUTORS.md",
+    "upstream-manifest.json",
+    "prompt-manifest.json"
+  ]
+}

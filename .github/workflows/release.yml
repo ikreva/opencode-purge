@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      npm_tag:
+        description: "npm dist-tag (e.g. latest or next)"
+        required: false
+        default: "latest"
+      skip_npm:
+        description: "Skip npm publish (create GitHub Release only)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Resolve and validate release version
+        id: meta
+        run: |
+          PKG_VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('package.json','utf8')).version)")
+          TAG="v${PKG_VERSION}"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            REF_TAG="${GITHUB_REF#refs/tags/}"
+            if [ "$REF_TAG" != "$TAG" ]; then
+              echo "Tag mismatch: git tag is ${REF_TAG}, but package.json version is ${PKG_VERSION}"
+              exit 1
+            fi
+          fi
+          NPM_TAG="${{ inputs.npm_tag }}"
+          if [ -z "$NPM_TAG" ]; then
+            if [[ "$PKG_VERSION" == *-* ]]; then
+              NPM_TAG="next"
+            else
+              NPM_TAG="latest"
+            fi
+          fi
+          echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "npm_tag=$NPM_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build, test, and verify package
+        run: npm run check && npm run build:check
+
+      - name: Pack release tarball and checksum
+        id: pack
+        run: |
+          mkdir -p release-artifacts
+          TARBALL=$(cd dist/opencode-purge && npm pack --pack-destination ../../release-artifacts | tail -n 1)
+          (cd release-artifacts && sha256sum "$TARBALL" > SHA256SUMS.txt)
+          echo "tarball=release-artifacts/$TARBALL" >> "$GITHUB_OUTPUT"
+
+      - name: Upgrade npm CLI for OIDC / provenance support
+        if: ${{ inputs.skip_npm != true }}
+        run: npm install -g npm@latest
+
+      - name: Publish dist/opencode-purge to npm
+        if: ${{ inputs.skip_npm != true }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: node scripts/release.mjs --skip-check --provenance --tag "${{ steps.meta.outputs.npm_tag }}"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${{ steps.pack.outputs.tarball }}" release-artifacts/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" \
+              "${{ steps.pack.outputs.tarball }}" \
+              release-artifacts/SHA256SUMS.txt \
+              --title "opencode-purge ${TAG}" \
+              --generate-notes
+          fi

@@ -1,0 +1,15 @@
+{
+  "purge.host.tui.close": "关闭",
+  "purge.host.tui.hint": "↑↓ 选择 · Enter/Space 切换 · Esc 关闭",
+  "purge.host.tui.pickHint": "输入关键字过滤 · Enter 勾选 · ↑↓ 选择 · PageUp/PageDown 翻页",
+  "purge.host.tui.rulesHint": "Enter 添加/移除规则 · Esc 返回",
+  "purge.host.tui.editHint": "输入规则后 Enter 确认 · Esc 取消",
+  "purge.host.tui.backHint": "↑↓←→ 选择 · Enter/Space 切换 · Esc 返回",
+  "purge.host.project": "项目：{{cwd}}",
+  "purge.host.panelDesc": "管理 Purge 全局设置、模型策略与红队模式",
+  "purge.host.settingsKeywords": "purge prompt injection model policy layers redteam 红队 提示词 模型策略",
+  "purge.host.commandDesc": "打开设置 · /purge on|off|reset|preview|redteam",
+  "purge.host.tui.redteamHint": "↑↓←→ 选择 · Enter 操作 · f 或 / 过滤 · a 切换全部/所需 · Esc 清空/返回",
+  "purge.host.tui.redteamFilterHint": "输入过滤关键字 · Enter 完成 · Ctrl+U 清空 · Esc 取消",
+  "purge.host.tui.redteamConfigHint": "↑↓←→ 选择 · Enter/Space 切换或展开 · f 或 / 搜索 · Esc 清空/返回"
+}
