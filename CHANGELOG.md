@@ -4,6 +4,15 @@ All notable changes to `opencode-purge` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-27
+
+### Added
+- Synced upstream manifest to `dsh-purge` `v1.9.1` (`5c033b981c83`), preserving verbatim `redteam-upstream-LICENSE` (MIT, Jueze-2019) and `redteam-upstream-DISCLOSURE` (npm dual-use compliance notice) under `docs/upstream/`.
+- Added Jueze-2019 (`dsh-redteam-mode`, MIT) attribution to `NOTICE.md` and `CONTRIBUTORS.md`.
+
+### Changed
+- Switched GitHub Actions release workflow to keyless npm OIDC Trusted Publishing with Sigstore provenance.
+
 ## [1.1.0] - 2026-12-27
 
 Initial public open-source release of `opencode-purge` for OpenCode V2 (CLI/TUI + Desktop GUI).

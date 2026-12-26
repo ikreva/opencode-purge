@@ -45,7 +45,7 @@ opencode plugin add opencode-purge
 >
 > Or install directly from a GitHub Release tarball:
 > ```bash
-> opencode plugin add https://github.com/ikreva/opencode-purge/releases/download/v1.1.0/opencode-purge-1.1.0.tgz
+> opencode plugin add https://github.com/ikreva/opencode-purge/releases/download/v1.1.1/opencode-purge-1.1.1.tgz
 > ```
 
 ### Option 2: Build & Install Locally from Source

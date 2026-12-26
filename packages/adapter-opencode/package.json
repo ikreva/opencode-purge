@@ -1,6 +1,6 @@
 {
   "name": "opencode-purge",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "OpenCode V2 prompt-injection & optional Red Team plugin: per-model policy, four prompt layers, read-only preview, Red Team workspace, zero runtime dependencies",

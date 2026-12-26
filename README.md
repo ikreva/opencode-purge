@@ -45,7 +45,7 @@ opencode plugin add opencode-purge
 >
 > 也可直接安装 GitHub Release 离线包：
 > ```bash
-> opencode plugin add https://github.com/ikreva/opencode-purge/releases/download/v1.1.0/opencode-purge-1.1.0.tgz
+> opencode plugin add https://github.com/ikreva/opencode-purge/releases/download/v1.1.1/opencode-purge-1.1.1.tgz
 > ```
 
 ### 方式 2：从源码本地构建安装
