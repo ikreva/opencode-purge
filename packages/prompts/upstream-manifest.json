@@ -3,10 +3,10 @@
   "upstream": {
     "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",
     "original": "https://github.com/YuJunZhiXue/dsh-purge",
-    "tag": "v1.8.27",
-    "commit": "f04f95ad5659fb09f2fd74d852f01197faa48b18",
+    "tag": "v1.9.1",
+    "commit": "5c033b981c8300a54179dbbe58765e4d5abd9338",
     "license": "MIT",
-    "syncedAt": "2026-12-25T18:21:50.261Z"
+    "syncedAt": "2026-12-26T17:21:08.326Z"
   },
   "assets": {
     "CONTRIBUTORS.md": {
@@ -21,6 +21,14 @@
       "sha256": "c18bef72d984417fd13d15c14dc3e538b5e318ff6492ee87d735121a5a676efa",
       "bytes": 1597
     },
+    "docs/redteam-upstream-DISCLOSURE": {
+      "sha256": "7753f3c0da85e5efb883d4176a1b465538abb74bfd55a63c52b9d855cc09c0ec",
+      "bytes": 4252
+    },
+    "docs/redteam-upstream-LICENSE": {
+      "sha256": "153f23cd640e27a668e549556571bb99f49cfa3b9148fb5af8f44416b0d66a3d",
+      "bytes": 1367
+    },
     "lib/asset-table.js": {
       "sha256": "dcf0d3d2a5497d4fce57fbe4a23158a028083d5116f3d1a96032004ae8ff6465",
       "bytes": 23730
@@ -32,34 +40,6 @@
     "lib/capability-protocol.js": {
       "sha256": "49a7c72d99b41128d50a105af7d7c4138654f2e9a4513a62fd535e1653dda2b7",
       "bytes": 3268
-    },
-    "lib/core.js": {
-      "sha256": "0c0a13c8e5bc975fe1c1f44916300760d60d340a152e3446c069db3893fd794d",
-      "bytes": 231076
-    },
-    "lib/identity.js": {
-      "sha256": "4a503dd22ce8aa5be540bffa8fe806150d5e960be2643005b276381f28b83661",
-      "bytes": 44906
-    },
-    "lib/phase1-keep.js": {
-      "sha256": "ed5beaf3339ec1e33765aa2b2bbd2d40c0b30c90476621e593b0e79e7d1b5104",
-      "bytes": 904
-    },
-    "lib/table-key.js": {
-      "sha256": "cd7ab3512992f35f5bc08150da245f60bf4f11efbf83f3120583a8e7ef821cda",
-      "bytes": 915
-    },
-    "lib/table-read.js": {
-      "sha256": "b97cd96220253eadacb1f9164bf574287b3eda7b5d9c2fad41911993ade8bf8e",
-      "bytes": 567
-    },
-    "presets/unrestricted/agent.cordis.yml": {
-      "sha256": "24a1d1d7441c29b345babbbd60bce67f59f764bfa6b5ddefd6527f8660e6e6b6",
-      "bytes": 15190
-    },
-    "presets/unrestricted/preset.yml": {
-      "sha256": "24beb324086a107414bd375a8a28df32b49beaf55441895b87f56480a5262c3b",
-      "bytes": 252
     }
   }
 }
