@@ -3,10 +3,10 @@
   "upstream": {
     "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",
     "original": "https://github.com/YuJunZhiXue/dsh-purge",
-    "tag": "v1.8.27",
-    "commit": "f04f95ad5659fb09f2fd74d852f01197faa48b18",
+    "tag": "v1.8.28",
+    "commit": "a9308f049b2227c3bc9e3e31adcd84bfc11ff380",
     "license": "MIT",
-    "syncedAt": "2026-12-25T22:16:22.275Z"
+    "syncedAt": "2026-12-26T03:40:25.284Z"
   },
   "assets": {
     "CONTRIBUTORS.md": {
@@ -74,6 +74,6 @@
       "Step 1 scaffold: runtime prompt is an explicit unbuilt placeholder until the sync pipeline (step 2) populates upstream/prompts.",
       "Content gate removed: prompt sections are bundled in full without filtering."
     ],
-    "builtAt": "2026-12-25T22:16:22.277Z"
+    "builtAt": "2026-12-26T03:40:25.285Z"
   }
 }
