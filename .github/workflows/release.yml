@@ -31,7 +31,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          registry-url: "https://registry.npmjs.org"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -77,10 +76,8 @@ jobs:
         if: ${{ inputs.skip_npm != true }}
         run: npm install -g npm@latest
 
-      - name: Publish dist/opencode-purge to npm
+      - name: Publish dist/opencode-purge to npm (OIDC Trusted Publishing)
         if: ${{ inputs.skip_npm != true }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: node scripts/release.mjs --skip-check --provenance --tag "${{ steps.meta.outputs.npm_tag }}"
 
       - name: Create GitHub Release
