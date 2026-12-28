@@ -3,10 +3,10 @@
   "upstream": {
     "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",
     "original": "https://github.com/YuJunZhiXue/dsh-purge",
-    "tag": "v1.9.1",
-    "commit": "5c033b981c8300a54179dbbe58765e4d5abd9338",
+    "tag": "v1.9.4",
+    "commit": "74ba8a65b3db0e5109e8c7ecc3c6f79bbe677a3b",
     "license": "MIT",
-    "syncedAt": "2026-12-26T17:21:08.326Z"
+    "syncedAt": "2026-12-28T09:15:21.619Z"
   },
   "assets": {
     "CONTRIBUTORS.md": {
